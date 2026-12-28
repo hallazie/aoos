@@ -1,0 +1,78 @@
+[gd_scene format=3 uid="uid://328d54pnvpu7"]
+
+[ext_resource type="Script" uid="uid://eoonkpy5eocc" path="res://demos/frontline.gd" id="1"]
+[ext_resource type="Script" uid="uid://cgjo62fimr6vc" path="res://demos/spawn_line.gd" id="2"]
+[ext_resource type="Script" uid="uid://pi4ouojo0yrw" path="res://demos/battlefield.gd" id="3"]
+[ext_resource type="PackedScene" path="res://vehicles/hatchback/hatchback.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://battle/simulation/objective.tscn" id="5"]
+[ext_resource type="Script" uid="uid://qkfsv57nprn3" path="res://demos/battle_camera.gd" id="6"]
+
+[node name="Frontline" type="Node3D" unique_id=1071402859]
+script = ExtResource("1")
+spawn_interval = 0.2
+team_limit = 10
+
+[node name="SpawnA" type="MeshInstance3D" parent="." unique_id=966970249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 0)
+cast_shadow = 0
+script = ExtResource("2")
+
+[node name="Cube" parent="SpawnA" unique_id=866569079 instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.83, 0, 0)
+
+[node name="SpawnB" type="MeshInstance3D" parent="." unique_id=2117816794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 0)
+cast_shadow = 0
+script = ExtResource("2")
+
+[node name="Cube" parent="SpawnB" unique_id=628149095 instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83, 0, 0)
+team = 1
+
+[node name="Battlefield" type="MeshInstance3D" parent="." unique_id=965641906]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.24, 0)
+script = ExtResource("3")
+field_size = Vector2(52, 25)
+
+[node name="Cover" type="Node3D" parent="." unique_id=240893365]
+
+[node name="CarA" parent="Cover" unique_id=745811039 instance=ExtResource("4")]
+transform = Transform3D(0.8469178, 0, 0.5317238, 0, 1, 0, -0.5317238, 0, 0.8469178, -4.382146, 0, 3.501608)
+
+[node name="CarA2" parent="Cover" unique_id=1170543900 instance=ExtResource("4")]
+transform = Transform3D(-0.9926034, 0, 0.12140167, 0, 1, 0, -0.12140167, 0, -0.9926034, -3.0840435, 0, 7.9216337)
+
+[node name="CarB" parent="Cover" unique_id=898023491 instance=ExtResource("4")]
+transform = Transform3D(0.47738877, 0, 0.87869215, 0, 1, 0, -0.87869215, 0, 0.47738877, 2.2775264, 0, -3.059959)
+
+[node name="CarB4" parent="Cover" unique_id=877381387 instance=ExtResource("4")]
+transform = Transform3D(0.9987274, 0, 0.05043611, 0, 1, 0, -0.05043611, 0, 0.9987274, 5.111418, -1.9073486e-06, -0.43408346)
+
+[node name="CarB6" parent="Cover" unique_id=335706321 instance=ExtResource("4")]
+transform = Transform3D(0.99822426, 0, -0.05956769, 0, 1, 0, 0.05956769, 0, 0.99822426, 12.471802, 0, 0.5229635)
+
+[node name="CarB8" parent="Cover" unique_id=1331602230 instance=ExtResource("4")]
+transform = Transform3D(0.9933707, 0, 0.1149545, 0, 1, 0, -0.1149545, 0, 0.9933707, 12.29017, 0, -6.9814167)
+
+[node name="CarB9" parent="Cover" unique_id=1100408820 instance=ExtResource("4")]
+transform = Transform3D(-0.1709834, 0, 0.98527384, 0, 1, 0, -0.98527384, 0, -0.1709834, 16.141436, 0, 6.92035)
+
+[node name="CarB7" parent="Cover" unique_id=852945486 instance=ExtResource("4")]
+transform = Transform3D(0.9988018, 0, 0.04893695, 0, 1, 0, -0.04893695, 0, 0.9988018, 6.448747, 3.8146973e-06, -8.946012)
+
+[node name="CarB10" parent="Cover" unique_id=473123307 instance=ExtResource("4")]
+transform = Transform3D(0.9988018, 0, 0.04893695, 0, 1, 0, -0.04893695, 0, 0.9988018, -4.7517486, 3.8146973e-06, -6.2780237)
+
+[node name="CarB5" parent="Cover" unique_id=1476337021 instance=ExtResource("4")]
+transform = Transform3D(-0.9964342, 0, -0.084373534, 0, 1, 0, 0.084373534, 0, -0.9964342, 4.197866, 2.861023e-06, 3.6158047)
+
+[node name="CarB2" parent="Cover" unique_id=816681951 instance=ExtResource("4")]
+transform = Transform3D(0.9995228, 0, 0.030887514, 0, 1, 0, -0.030887514, 0, 0.9995228, 8.751623, 0, 9.74112)
+
+[node name="CarB3" parent="Cover" unique_id=1906928065 instance=ExtResource("4")]
+transform = Transform3D(-0.8542593, 0, 0.5198471, 0, 1, 0, -0.5198471, 0, -0.8542593, -16.14592, -1.9073486e-06, -7.5841627)
+
+[node name="BattleCamera" type="Camera3D" parent="." unique_id=1734700006]
+current = true
+fov = 50.0
+script = ExtResource("6")

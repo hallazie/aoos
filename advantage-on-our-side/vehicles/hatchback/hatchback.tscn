@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vehicles/hatchback/hatchback.gd" id="1_araw0"]
+[ext_resource type="ArrayMesh" path="res://vehicles/hatchback/body.res" id="2_shs12"]
+[ext_resource type="ArrayMesh" path="res://vehicles/hatchback/wheel.res" id="3_5xe0x"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g0750"]
+size = Vector3(1.79, 0.93, 1.28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_inddi"]
+size = Vector3(1.79, 1.544, 2.684)
+
+[node name="Hatchback" type="Node3D" unique_id=1170543900]
+script = ExtResource("1_araw0")
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1252500439]
+mesh = ExtResource("2_shs12")
+
+[node name="FrontLeft" type="MeshInstance3D" parent="." unique_id=1283244563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.831, 0.375, 1.247)
+mesh = ExtResource("3_5xe0x")
+
+[node name="RearLeft" type="MeshInstance3D" parent="." unique_id=294352516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.831, 0.375, -1.233)
+mesh = ExtResource("3_5xe0x")
+
+[node name="FrontRight" type="MeshInstance3D" parent="." unique_id=1120590937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.831, 0.375, 1.247)
+mesh = ExtResource("3_5xe0x")
+
+[node name="RearRight" type="MeshInstance3D" parent="." unique_id=225319652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.831, 0.375, -1.233)
+mesh = ExtResource("3_5xe0x")
+
+[node name="Engine" type="StaticBody3D" parent="." unique_id=1342459314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.465, 1.36)
+collision_layer = 524289
+
+[node name="@CollisionShape3D@2" type="CollisionShape3D" parent="Engine" unique_id=1851145058]
+shape = SubResource("BoxShape3D_g0750")
+
+[node name="Cabin" type="StaticBody3D" parent="." unique_id=175103928]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.772, -0.622)
+collision_layer = 524289
+
+[node name="@CollisionShape3D@3" type="CollisionShape3D" parent="Cabin" unique_id=1767530896]
+shape = SubResource("BoxShape3D_inddi")
