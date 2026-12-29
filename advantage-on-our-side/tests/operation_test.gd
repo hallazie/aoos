@@ -49,6 +49,7 @@ func check():
     assert(member.position == start)
     op.hud.action.pressed.emit()
     assert(not paused and op.clock.phase == Phase.RUNNING)
+    assert(squads.all(func(s): return s.order.status == Status.EXECUTING))
     var old = squads[0].order
     var untouched = squads[1].order
     var teammate = squads[1].members[0]

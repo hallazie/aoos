@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="AdvantageOnOurSide"
-run/main_scene="res://battle/operation.tscn"
+run/main_scene="res://maps/industrial_park/industrial_park.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 

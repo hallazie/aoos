@@ -1,32 +1,50 @@
 # Advantage on Our Side
 
-Godot 4.6。按 F5 进入 `battle/operation.tscn`，开局停在下令阶段。原交战演示保留在 `demos/frontline.tscn`，可用 F6 单独运行。
+Godot 4.6。按 F5 进入 [工业园区](maps/industrial_park/industrial_park.tscn)，开局停在部署阶段。五区综合测试仍可打开 [operation.tscn](battle/operation.tscn) 按 F6。原交战演示保留在 `demos/frontline.tscn`，可用 F6 单独运行。
 
-开发依据见 [游戏设计](docs/game-design.md)、[架构边界](docs/architecture.md) 和 [分阶段计划与验收](docs/roadmap.md)。当前实现到 Phase 1。
+开发依据见 [游戏设计](docs/game-design.md)、[架构边界](docs/architecture.md) 和 [分阶段计划与验收](docs/roadmap.md)。当前实现到 Phase 3。
+
+## 工业园区测试
+
+72 × 42 米单层地图，双方各 11 人。我方两支四人突击队和一支三人侦察队。仓库和控制室共墙无门。控制室可经中庭正门 G 或装配间侧门 H 到达。墙、货柜和关闭的门阻挡地面通行、视线和射击，逻辑区域边界不阻断射击。
+
+1. 选择突击队，向控制室下达「前往」。点击顶部 G 或按 G 关闭正门，此时应经装配间绕行。
+2. 在小队进入前按 H 关闭侧门，两门都关闭后观察卡片「通路受阻」。重开任一门，受阻命令自动重试。门内有人时拒绝关门。门控是测试工具，暂停时也可以操作。
+3. 区域开始时按出生位置初始化归属。随后有占领能力的地面单位独占满 3 个模拟秒后取得控制，地图显示进度。双方同在或全部离开时清空进度。任务胜负仍按原型整点规则判定。
+
+使用 `godot --rendering-method gl_compatibility --script tools/preview_park.gd` 可重新生成 `.godot/industrial_park.png`。
 
 ## 小队作战
 
-1. 部署时从左上角选择任务。默认三小时内夺取枢纽。鼠标悬停可查看条件，行动开始后锁定任务类型。
-2. 选择下方小队，金色圆环标出成员。选好命令和地区后点“下令”，也可选好命令直接点击地图地区名。◆ 表示当前命令目标。下拉框的草稿在切换小队时放弃。
+1. 部署时从左上角选择任务。园区默认三小时内夺取控制室。鼠标悬停可查看条件，行动开始后锁定任务类型。
+2. 选择下方小队，金色圆环标出成员。选好命令、地区和行动倾向后点“下令”，也可选好命令直接点击地图地区名。◆ 表示当前命令目标。下拉框的草稿在切换小队时放弃。
 3. 点击“开始行动”或按空格。行动中可随时改令，空格切换暂停与继续，数字 1、2、4 或顶部菜单切换倍率。滚轮缩放，中键旋转，右键平移，Home 复位。
 4. 暂停时战斗冻结，仍可下令、撤销和移动相机。恢复时只提交改动小队的最后指令。原命令被替换后不会自动恢复。“撤销”停止小队移动及自主交战，可重新下令。重复提交相同的有效命令不重置成员动作。
 5. 整点自动检查任务，没有强制战报。任务结束后显示总减员与物资，点击“重新部署”开始新局。
 
-默认 1× 下每游戏小时对应 60 秒模拟时间，可在 Operation 根节点修改 `seconds_per_hour`。倍率同时影响移动、射击、冷却和任务时钟。每方 5 支三人突击队、侦察队、医疗队和炊事班各 2 人，以及 2 个双机编组。没有自动增援。
+默认 1× 下每游戏小时对应 60 秒模拟时间，可在 Operation 根节点修改 `seconds_per_hour`。倍率同时影响移动、射击、冷却和任务时钟。五区综合测试每方 5 支三人突击队、侦察队、医疗队和炊事班各 2 人，以及 2 个双机编组。没有自动增援。
 
-**胜负规则** 只有地面单位参与占领。双方同时在场为争夺，无地面单位则中立。夺取要求在任一整点独占枢纽，守住要求连续三个整点独占西营。全歼要求在时限内消灭全部敌人，包括直升机。己方全灭立即失败，双方同时全灭为平局。
+**胜负规则** 只有地面单位参与占领。双方同时在场为争夺，无地面单位则中立。夺取要求在任一整点控制目标地区，守住要求连续三个整点控制己方起始区。全歼要求在时限内消灭全部敌人，包括直升机。己方全灭立即失败，双方同时全灭为平局。
 
 | 命令 | 当前效果 |
 | --- | --- |
 | 前往 | 直达指定区域内分配的位置，途中允许开火。全部幸存者到位后完成，原地待命 |
 | 撤退 | 取消旧目标，停止主动接敌，移至指定地区的落点后待命。当前按普通路径绕障，尚无自动避敌选路 |
-| 强攻 | 直接向区域内的编队位置推进，途中自主开火，不主动停靠掩体 |
+| 夺取 | 推进到区域内的编队位置，接敌后协调掩护，抵达后保持警戒 |
+| 集结 | 在指定地区紧密集合，全部幸存者到位后原地待命。途中可自卫 |
 | 驻守 | 分散到目标区域，遇敌可寻找掩体、探身射击 |
 | 侦察 | 扩大视野，进入区域后更新敌人数，离开后保留最后一次报告，可能过时 |
 | 采集 | 地面小队抵达并独占后每小时采一次，炊事班采两份，其他小队一份。每区初始四份，耗尽后结束采集 |
 | 支援 | 抵达后提高六米内其他友队成员的射速。医疗队另有三个医疗包，每次恢复 35 生命，冷却三秒，用尽后自动消耗物资 |
 
-侦察目前提供区域统计，未实现战争迷雾。直升机使用简模、固定高度和直线路径。不同地面兵种共用步枪兵模型。支援用射速加成模拟，尚无交替掩护动作。
+侦察目前提供区域统计，未实现战争迷雾。直升机使用简模、固定高度和直线路径。不同地面兵种共用步枪兵模型。跨队火力支援仍用射速加成模拟。
+
+### 如何观察小队决策
+
+- 选中小队后，右下方依次显示命令和倾向、战术状态和原因、接触数与伤员数、幸存成员的当前职责。接触数取本队实时观察的并集，与地区侦察统计分开。
+- 「谨慎」近距离接敌时最多先掩护 4 秒。「标准」在近敌多于存活成员或出现重伤时最多先掩护 2 秒。两者均可轮换掩护与推进。「激进」持续推进，到位后仍可利用掩体。前往、撤退、集结按各自移动规则执行。
+- 卡片出现「！」时选中查看求援地区和原因。选择另一队，向该地区下达「支援」。接单时优先靠近当地请求位置。火力支援到达可解除等待，重伤需要医疗队处理。支援队不会擅自跨区跟随。
+- 行进中的地面小队过度分散时会短暂收拢，随后继续原命令。手动「集结」会替换原命令。「撤退」在执行时立即释放掩体和目标，优先脱离。
 
 ## 单兵演示
 
@@ -89,15 +107,17 @@ Frontline 通过 configure_battle 提供单位列表和地形。步枪兵在目�
 | --- | --- |
 | core/time/game_clock.gd | 模拟时间、倍率、整点和引擎设置恢复 |
 | strategy/orders | SquadOrder 定义意图与状态，OrderManager 校验、替换、取消和提交命令 |
-| strategy/mission_manager.gd | 在 Goal、LABELS、select、check 中添加任务及整点或即时判定，同步更新界面提示 |
-| maps/crossroads.gd、strategy/region_manager.gd | 替换地区名、多边形和集结点。顶点使用 Arena 局部 XZ 坐标，需与场景尺寸、出生位置和目标编号对应 |
+| strategy/mission_manager.gd | 在 Goal、select、check 中添加任务及整点或即时判定，同步更新界面提示 |
+| maps/industrial_park/layout.gd、maps/crossroads.gd、strategy/region_manager.gd | 替换地区名、多边形和集结点。顶点使用 Arena 局部 XZ 坐标，需与场景尺寸、出生位置和目标编号对应 |
 | data/units/roster.gd | 修改小队数、人数、速度、射速、视距和技能。factory 接收阵营，返回尚未加入场景的单位 |
+| strategy/squads | SquadBrain 判断战术状态，SquadBlackboard 汇总观察与求援，Formation 分配队形，MemberIntent 表达具体职责 |
 | strategy/deployment | Squad 保存成员、当前命令和消耗品。SquadManager.dispatch 只给指定队伍分配落点 |
 | strategy/tactics | EnemyPlanner.plan 在开局和整点调整敌方部署。新增命令时检查 SquadOrder.Task、TASKS 和 Squad.allows，并实现执行与收尾逻辑 |
-| units/tactical_unit.gd | 共用生命、移动、掩体、瞄准和开火时序。派生类创建受击区域并实现动作、开火和死亡表现，参考 infantry/rifleman 与 helicopter.gd |
+| units/tactical_unit.gd | 共用生命、移动、掩体、瞄准和开火时序。派生类创建受击区域并实现动作、开火和死亡表现，人形继承 infantry/infantry_unit.gd，机械继承 machines/machine_unit.gd |
 | units/contact_sensor.gd、weapons/projectile_weapon.gd | 可给实例替换 sensor.choose 和 weapon.launch，独立改变目标选择与武器行为 |
 | ui/planning/command_panel.gd | 卡片、命令输入、地区标注、时钟与战报 |
-| battle/simulation | 掩体预订、绕障路径、弹道和原演示基地 |
+| battle/battlefield、units/path_follower.gd | 通用障碍、导航网格、路径缓存与局部避让 |
+| battle/simulation | 掩体预订、弹道和原演示基地 |
 
 ## 步枪兵接入
 
@@ -121,6 +141,9 @@ Skeleton3D 使用分段刚性蒙皮。Locomotion 播放 Stand、Run 或 Backpeda
 ```sh
 godot --headless --script tools/build_rifleman.gd
 godot --headless --script tools/build_hatchback.gd
+godot --headless --fixed-fps 60 --quit-after 2450 --script tests/industrial_park_test.gd
+godot --headless --fixed-fps 60 --quit-after 300 --script tests/unit_bases_test.gd
+godot --headless --fixed-fps 60 --quit-after 1250 --script tests/squad_brain_test.gd
 godot --headless --fixed-fps 60 --quit-after 4600 --script tests/operation_test.gd
 godot --headless --fixed-fps 60 --quit-after 165 --script tests/battle_camera_test.gd
 godot --headless --fixed-fps 60 --quit-after 650 --script tests/layout_test.gd

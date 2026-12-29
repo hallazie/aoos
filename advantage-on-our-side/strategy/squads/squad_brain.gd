@@ -1,0 +1,133 @@
+extends RefCounted
+
+const Order = preload("res://strategy/orders/squad_order.gd")
+const Task = Order.Task
+const Stance = Order.Stance
+const Intent = preload("res://strategy/squads/member_intent.gd")
+const Role = Intent.Role
+const Blackboard = preload("res://strategy/squads/squad_blackboard.gd")
+enum State { IDLE, MOVING, ENGAGING, WAITING, REGROUPING, SECURING, DEFENDING, WORKING, WITHDRAWING }
+const STATES = ["待命", "推进", "交战", "等待支援", "重新集结", "争夺", "守备", "执行任务", "撤退"]
+
+var memory := Blackboard.new()
+var state := State.IDLE
+var reason := ""
+var _rotation := 0.0
+var _pressure := 0.0
+var _rally := Vector3.INF
+var _rally_time := 0.0
+var _rally_cooldown := 0.0
+
+func reset():
+    memory = Blackboard.new()
+    state = State.IDLE
+    reason = ""
+    _rotation = 0.0
+    _pressure = 0.0
+    _rally = Vector3.INF
+    _rally_time = 0.0
+    _rally_cooldown = 0.0
+
+func begin(squad):
+    reset()
+    var withdrawing = squad.order.task == Task.WITHDRAW
+    state = State.WITHDRAWING if withdrawing else State.MOVING
+    if squad.order.task == Task.REGROUP: state = State.REGROUPING
+    for u in squad.survivors():
+        u.apply_intent(Intent.new(Role.WITHDRAW if withdrawing else Role.ADVANCE))
+
+func tick(squad, alive: Array, board, terrain, delta: float):
+    var order = squad.order
+    memory.observe(alive)
+    reason = ""
+    if alive.is_empty() or order.task == Task.WITHDRAW: return
+    var arrived = alive.all(func(u): return u.position.distance_to(u.destination) < .6)
+    var under_fire := memory.nearby_threats > 0
+    var targets := memory.assign_targets(alive)
+    var transit = order.task in [Task.MOVE, Task.REGROUP]
+    var overwhelmed := memory.nearby_threats > alive.size()
+    var injured := memory.wounded.any(func(u): return u.health * 2 <= u.max_health)
+    var patients := memory.wounded.filter(func(u): return u.organic and u.health * 2 <= u.max_health)
+    if not patients.is_empty():
+        var patient = patients.front()
+        memory.request_help("重伤，请求医疗", patient.position, board, true)
+    elif not memory.supported and overwhelmed:
+        memory.request_help("敌众我寡，请求火力", memory.center, board)
+
+    # A short stop buys time for support. Sustained resistance cannot
+    # permanently veto the command. Aggressive squads keep moving.
+    var pressured: bool = under_fire and (overwhelmed or injured or order.stance == Stance.CAUTIOUS)
+    _pressure = _pressure + delta if pressured else 0.0
+    var delay: float = [4.0, 2.0, 0.0][order.stance]
+    var waiting := pressured and not memory.supported and _pressure <= delay
+    if not transit and not arrived and waiting:
+        state = State.WAITING
+        reason = "遭遇优势敌军" if overwhelmed else ("成员重伤" if injured else "近距离接敌")
+        if memory.request.is_empty():
+            memory.request_help("推进受阻，请求火力", memory.center, board)
+        for u in alive:
+            u.apply_intent(Intent.new(Role.COVER, targets.get(u), true))
+        return
+
+    if not transit and not squad.profile.air and not under_fire and _regroup(alive, terrain, delta):
+        return
+    _rally = Vector3.INF
+    if order.task == Task.REGROUP:
+        state = State.REGROUPING
+    elif under_fire:
+        state = State.ENGAGING
+    elif not arrived:
+        state = State.MOVING
+    elif order.task in [Task.ASSAULT, Task.GUARD]:
+        state = State.DEFENDING if board.owners[order.region] == squad.team else State.SECURING
+    else:
+        state = State.WORKING
+
+    if order.task == Task.GATHER and arrived and board.owners[order.region] != squad.team:
+        reason = "尚未独占地区"
+    _rotation = _rotation + delta if under_fire else 0.0
+    var shooters := alive.filter(func(u): return targets.has(u))
+    var cover_unit = null
+    if not transit and not arrived and not shooters.is_empty() and alive.size() > 1:
+        if order.stance != Stance.AGGRESSIVE and not squad.profile.air:
+            # Rotate even if only one member can shoot, so that member
+            # also gets an advance window.
+            var cycle := maxi(2, shooters.size())
+            var turn := floori(_rotation / 1.75) % cycle
+            if turn < shooters.size(): cover_unit = shooters[turn]
+    for u in alive:
+        var role := Role.ADVANCE
+        if u == cover_unit:
+            role = Role.COVER
+        elif not transit and u.position.distance_to(u.destination) < .45:
+            role = Role.HOLD
+        var use_cover := role != Role.ADVANCE and under_fire
+        u.apply_intent(Intent.new(role, targets.get(u), use_cover))
+
+func _regroup(alive: Array, terrain, delta: float) -> bool:
+    _rally_cooldown = maxf(0, _rally_cooldown - delta)
+    if _rally.is_finite():
+        _rally_time += delta
+        if memory.spread < 2.5 or _rally_time >= 6.0:
+            _rally_cooldown = 5.0
+            return false
+    elif memory.spread > 5.0 and _rally_cooldown <= 0:
+        _rally_time = 0
+        _rally = memory.center
+        if not terrain.clear(_rally):
+            _rally = alive[0].position
+        for u in alive:
+            if terrain.route(u.position, _rally).is_empty():
+                _rally = Vector3.INF
+                _rally_cooldown = 5.0
+                return false
+    else:
+        return false
+    state = State.REGROUPING
+    reason = "队形拉散"
+    for u in alive:
+        if u.position.distance_to(_rally) < 1.6:
+            u.apply_intent(Intent.new(Role.HOLD))
+        else:
+            u.apply_intent(Intent.new(Role.RALLY, null, false, _rally))
+    return true

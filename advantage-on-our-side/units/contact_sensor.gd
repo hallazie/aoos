@@ -1,6 +1,9 @@
 extends RefCounted
 
+var visible := []
+
 func choose(unit: Node3D, candidates: Array, slot, priority: Node3D):
+    visible.clear()
     var radius_sq: float = unit.sight_range*unit.sight_range
     var best:=INF
     var selected=null
@@ -12,10 +15,11 @@ func choose(unit: Node3D, candidates: Array, slot, priority: Node3D):
         if dist>radius_sq: continue
         # Check the peek point too so the soldier's own cover doesn't
         # cause a lost contact on every return to the hidden pose.
-        var seen: bool = unit.clear_shot(watch+Vector3.UP*(unit.elevation+1.42),other.get_aim_point())
+        var seen: bool = unit.clear_shot(watch+Vector3.UP*(unit.elevation+unit.eye_height),other.get_aim_point())
         if not seen and stationed:
-            seen=unit.clear_shot(slot.peek+Vector3.UP*(unit.elevation+1.42),other.get_aim_point())
+            seen=unit.clear_shot(slot.peek+Vector3.UP*(unit.elevation+unit.eye_height),other.get_aim_point())
         if not seen: continue
+        visible.append(other)
         if stationed and not unit.can_attack_from(slot.peek,other): dist+=radius_sq
         if dist<best:
             best=dist

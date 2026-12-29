@@ -22,13 +22,42 @@ var pulse := 0.0
 var _previous_pause := false
 @onready var arena = $Arena
 
+func profiles(_side: int):
+    return Roster.profiles()
+
+func spawn(side: int, index: int) -> Vector3:
+    var x := 23.0 - floorf(index/10.0)*2.5
+    return Vector3(x if side else -x,0,(index%10-4.5)*2.2)
+
+func set_gate(id: String, open: bool) -> bool:
+    if clock.phase == Phase.FINISHED or not board.gates.has(id): return false
+    if board.gates[id] == open: return true
+    for obj in arena.get_node("Cover").get_children():
+        if not obj.has_method("footprint") or obj.gate_id != id: continue
+        if not open:
+            var half = obj.footprint() + Vector2.ONE*.1
+            for u in force.units:
+                if u.elevation > 0: continue
+                var q = obj.to_local(u.global_position)
+                if absf(q.x) < half.x and absf(q.z) < half.y: return false
+        obj.set_open(open)
+        board.gates[id] = open
+        terrain.setup(arena.get_node("Battlefield"),arena.get_node("Cover").get_children())
+        hud.refresh()
+        return true
+    return false
+
 func _ready():
     _previous_pause = get_tree().paused
     clock = GameClock.new(seconds_per_hour)
+    mission.capture_region = board.map.OBJECTIVE
+    mission.home_region = board.map.HOME
+    mission.select(mission.goal)
     clock.set_speed(1)
     terrain.setup(arena.get_node("Battlefield"),arena.get_node("Cover").get_children())
-    force.deploy(arena,terrain,Roster.profiles())
-    board.update(force.units)
+    terrain.regions = board
+    force.deploy(arena,terrain,profiles,spawn)
+    board.update(force.units,0.0,true)
     orders = Orders.new(force,board,terrain)
     orders.defaults()
     add_child(hud)
@@ -48,8 +77,8 @@ func _phase(value: GameClock.Phase):
 func set_speed(value: int):
     if clock.set_speed(value): hud.refresh()
 
-func issue(index: int, task: int, zone: int) -> bool:
-    if clock.phase == Phase.FINISHED or not orders.submit(0,index,task,zone): return false
+func issue(index: int, task: int, zone: int, stance: int = Orders.Order.Stance.STANDARD) -> bool:
+    if clock.phase == Phase.FINISHED or not orders.submit(0,index,task,zone,stance): return false
     _apply_edit()
     return true
 
@@ -82,10 +111,10 @@ func _physics_process(delta):
     var on_hour := clock.advance(delta)
     pulse += delta
     if pulse < .25 and not on_hour and 0 not in force.alive: return
-    board.update(force.units)
+    board.update(force.units,pulse)
     # The tick ending exactly on the hour belongs to the preceding interval.
     tasks.tick(force,board,pulse,clock.hours - int(on_hour))
-    orders.update()
+    orders.update(pulse)
     pulse = 0.0
     if mission.check(force.alive,board.owners,clock.hours,on_hour):
         orders.close()

@@ -5,7 +5,9 @@ const Task = Order.Task
 
 # Tactical effects run at a lower frequency than movement and ballistics.
 func tick(force, board, delta: float, hour: int):
-    for u in force.units: u.fire_rate = 1.0
+    for u in force.units:
+        u.fire_rate = 1.0
+        u.supported = false
     for squad in force.squads:
         squad.cooldown = maxf(0.0,squad.cooldown-delta)
         var order = squad.order
@@ -31,8 +33,9 @@ func tick(force, board, delta: float, hour: int):
                 for ally in force.units:
                     if ally.team != side or ally in squad.members: continue
                     if not present.any(func(u): return u.position.distance_to(ally.position) <= 6): continue
+                    ally.supported = true
                     ally.fire_rate = 1.25
-                    if squad.profile.skill == "medic" and squad.cooldown <= 0 and ally.elevation == 0 and ally.health < ally.max_health:
+                    if squad.profile.skill == "medic" and squad.cooldown <= 0 and ally.organic and ally.health < ally.max_health:
                         if squad.kits == 0 and force.supplies[side] > 0:
                             force.supplies[side] -= 1
                             squad.kits += 1

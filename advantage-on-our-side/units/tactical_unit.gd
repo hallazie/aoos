@@ -24,13 +24,31 @@ var aiming := false
 var _pending := false
 var sensor = preload("res://units/contact_sensor.gd").new()
 var weapon = preload("res://weapons/projectile_weapon.gd").new()
+const Intent = preload("res://strategy/squads/member_intent.gd")
+var intent: Intent
+var supported := false
 var fire_rate := 1.0
-var aim_offset := .139
-var elevation := 0.0
+var aim_offset := 0.0
+@export var aim_height := 1.01
+@export var eye_height := 1.42
+@export var can_use_cover := false
+@export var can_capture := true
+@export var organic := false
+@export var elevation := 0.0
 var detection_multiplier := 1.0
 var destination := Vector3.INF
 var disengaging := false
 var use_cover := true
+
+func _ready():
+    hurtbox.collision_layer = Tracer.LAYER_A if team == 0 else Tracer.LAYER_B
+    hurtbox.collision_mask = 0
+    hurtbox.monitoring = false
+    add_child(hurtbox)
+
+func apply_explosion(center: Vector3, radius: float, _impulse: float, power: int = 0):
+    if not dead and get_aim_point().distance_to(center) < radius:
+        take_damage(power)
 
 ## Both vectors are world-space. Zero direction retains the last heading.
 func set_motion(world_velocity: Vector3, direction: Vector3, aim: bool = true) -> void:
@@ -91,7 +109,9 @@ var _interval:=.53
 var sight_range: float:
     get: return attack_range*1.5*detection_multiplier
 var _cooldown:=0.
-var _route: Array=[]
+var movement = preload("res://units/path_follower.gd").new()
+var path_blocked: bool:
+    get: return movement.blocked and _cover != null and movement.revision == _cover.revision
 var _rethink:=0.
 var _slot
 var _ordered:=false
@@ -100,12 +120,12 @@ var _waypoint:=Vector3.INF
 
 func configure_battle(units: Array, terrain, speed: float, interval: float):
     _units=units
-    _cover=terrain
+    _cover=null if elevation > 0.0 else terrain
     _speed=speed
     _interval=interval
 
 func get_aim_point() -> Vector3:
-    return global_position+Vector3.UP*(elevation+1.01-crouch*.24)
+    return global_position+Vector3.UP*(elevation+aim_height-crouch*.24)
 
 func move_to(point: Vector3, seek_cover := true):
     attack_target(null)
@@ -113,13 +133,30 @@ func move_to(point: Vector3, seek_cover := true):
     use_cover = seek_cover
     _ordered = true
 
+func release_cover():
+    if _cover: _cover.release(self)
+    _slot = null
+    cover_state = "open"
+    take_cover(false, 0.0)
+
+func apply_intent(next: Intent):
+    # Keep navigation, cooldowns and cover reservations across identical ticks.
+    if not intent or intent.waypoint != next.waypoint:
+        movement.reset()
+    intent = next
+    disengaging = next.role == Intent.Role.WITHDRAW
+    use_cover = next.seek_cover and not disengaging
+    if not use_cover and _slot:
+        release_cover()
+
 func attack_target(target: Node3D):
+    intent = null
+    sensor.visible.clear()
     disengaging = false
     destination = Vector3.INF
     use_cover = true
-    if _cover: _cover.release(self)
-    _slot=null
-    _route.clear()
+    release_cover()
+    movement.reset()
     _pending=false
     _rethink=0.
     opponent=null
@@ -136,8 +173,6 @@ func attack_target(target: Node3D):
                     _waypoint=lane
                     break
     _ordered=target!=null
-    cover_state="open"
-    take_cover(false,0.)
     if not _ordered: set_motion(Vector3.ZERO,facing,false)
 
 func _parent_frame() -> Transform3D:
@@ -153,11 +188,14 @@ func _goal(target) -> Vector3:
     return (_parent_frame().affine_inverse()*target.global_position).slide(Vector3.UP)
 
 func can_attack_from(point: Vector3, target) -> bool:
-    return point.distance_squared_to(_goal(target))<=attack_range*attack_range and clear_shot(point+Vector3.UP*(elevation+.98),target.get_aim_point())
+    return point.distance_squared_to(_goal(target))<=attack_range*attack_range and clear_shot(point+Vector3.UP*(elevation+aim_height-.03),target.get_aim_point())
 
 func _update_contact():
     if disengaging: return
     opponent=sensor.choose(self,_units,_slot,objective)
+    if intent and is_instance_valid(intent.focus) and intent.focus in sensor.visible:
+        if can_attack_from(_slot.peek if _slot else position, intent.focus):
+            opponent = intent.focus
     if not _cover: return
     if _slot:
         if not opponent and _slot.phase=="hide" and _slot.hold_remaining<=0.:
@@ -165,31 +203,18 @@ func _update_contact():
             _slot=null
             cover_state="open"
             take_cover(false,0.)
-    elif opponent and use_cover:
+    elif opponent and can_use_cover and use_cover:
         _slot=_cover.find_slot(self,opponent)
 
 func _advance_order(dt: float) -> Vector3:
     var goal:=destination if destination.is_finite() else _goal(objective)
-    if not _cover: return position.move_toward(goal,dt*_speed)
+    if intent and intent.waypoint.is_finite(): goal = intent.waypoint
     if _waypoint.is_finite():
         if position.distance_to(_waypoint)<.28 or position.distance_to(goal)<_waypoint.distance_to(goal):
             _waypoint=Vector3.INF
         else:
             goal=_waypoint
-    if _route.is_empty() or _route.back().distance_to(goal)>.3:
-        _route=_cover.route(position,goal)
-    while not _route.is_empty() and position.distance_to(_route[0])<.03:
-        _route.pop_front()
-    if _route.is_empty(): return position
-    var step:=position.move_toward(_route[0],dt*_speed)
-    var offset:=Vector3.ZERO
-    for ally in _units:
-        if ally==self or ally.team!=team or ally.elevation!=elevation: continue
-        var diff: Vector3=position-ally.position
-        if diff.length()<.84: offset+=diff.normalized()*(.84-diff.length())
-    var candidate:=step+offset.limit_length(.45)*dt*_speed
-    if _cover.clear(candidate) and _cover.walkable(candidate,_route[0]): return candidate
-    return step
+    return movement.advance(self,goal,dt*_speed,_cover,_units)
 
 func _physics_process(dt: float):
     if not _ordered or dead: return
@@ -205,10 +230,10 @@ func _physics_process(dt: float):
     var target=objective if in_range else opponent
     var next:=position
     if _slot:
-        _route.clear()
+        movement.reset()
         var can_peek:=is_instance_valid(opponent) and can_attack_from(_slot.peek,opponent)
         next+=_cover.step(self,_slot,dt,can_peek,_speed)*dt
-    elif not in_range:
+    elif not in_range and not (intent and intent.holds()):
         next=_advance_order(dt)
     if _cover: next=_cover.field.constrain(next)
     var motion: Vector3=_parent_frame().basis*((next-position)/dt)
@@ -218,7 +243,7 @@ func _physics_process(dt: float):
     var raised=visible and (may_fire or _slot.phase=="expose")
     var direction: Vector3=motion if not motion.is_zero_approx() else facing
     if target and (raised or _slot):
-        direction=target.get_aim_point()-(global_position+Vector3.UP*(elevation+.97))
+        direction=target.get_aim_point()-(global_position+Vector3.UP*(elevation+aim_height-.04))
         if raised:
             # Compensate for the rifle's shoulder offset at the target plane.
             direction-=direction.cross(Vector3.UP).normalized()*aim_offset

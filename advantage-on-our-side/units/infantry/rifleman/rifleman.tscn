@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://8ii0060orpea"]
 
 [ext_resource type="Script" uid="uid://nvhepq3sg8qd" path="res://units/infantry/rifleman/rifleman.gd" id="1_dvc5r"]
-[ext_resource type="ArrayMesh" path="res://units/infantry/rifleman/soldier.res" id="2_7ekyq"]
+[ext_resource type="ArrayMesh" uid="uid://chuc1hmfqow5x" path="res://units/infantry/rifleman/soldier.res" id="2_7ekyq"]
 [ext_resource type="PackedScene" path="res://weapons/rifles/rifle.tscn" id="3_8vp14"]
 
 [sub_resource type="Skin" id="Skin_vop5o"]

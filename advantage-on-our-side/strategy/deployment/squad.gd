@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Order = preload("res://strategy/orders/squad_order.gd")
+var brain := preload("res://strategy/squads/squad_brain.gd").new()
 var title: String
 var team: int
 var profile: Dictionary
