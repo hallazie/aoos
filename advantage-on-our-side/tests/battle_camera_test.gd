@@ -21,6 +21,8 @@ func snapshot(label):
 
 func check():
     var demo=load("res://demos/frontline.tscn").instantiate()
+    # Exercise the full 80 m camera fixture independently of demo edits.
+    demo.get_node("Battlefield").field_size = Vector2(80,25)
     root.add_child(demo)
     var cam=demo.camera
     await process_frame

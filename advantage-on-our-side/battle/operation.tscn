@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://battle/operation.gd" id="1"]
+[ext_resource type="Script" uid="uid://cgjo62fimr6vc" path="res://demos/spawn_line.gd" id="2"]
+[ext_resource type="Script" uid="uid://pi4ouojo0yrw" path="res://demos/battlefield.gd" id="3"]
+[ext_resource type="PackedScene" path="res://vehicles/hatchback/hatchback.tscn" id="4"]
+[ext_resource type="Script" uid="uid://qkfsv57nprn3" path="res://demos/battle_camera.gd" id="6"]
+
+
+[sub_resource type="WorldBoundaryShape3D" id="Floor"]
+
+[sub_resource type="Environment" id="Sky"]
+background_mode = 1
+background_color = Color(0.055,0.09,0.12,1)
+ambient_light_source = 2
+ambient_light_color = Color(0.92,0.96,1,1)
+ambient_light_energy = 0.65
+
+[node name="Operation" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Arena" type="Node3D" parent="."]
+
+[node name="Ground" type="StaticBody3D" parent="Arena"]
+
+[node name="Floor" type="CollisionShape3D" parent="Arena/Ground"]
+shape = SubResource("Floor")
+
+[node name="Sun" type="DirectionalLight3D" parent="Arena"]
+rotation_degrees = Vector3(-52,-35,0)
+shadow_enabled = true
+light_energy = 0.75
+
+[node name="SpawnA" type="MeshInstance3D" parent="Arena" unique_id=966970249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 0)
+cast_shadow = 0
+script = ExtResource("2")
+
+[node name="SpawnB" type="MeshInstance3D" parent="Arena" unique_id=2117816794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 0)
+cast_shadow = 0
+script = ExtResource("2")
+
+[node name="Battlefield" type="MeshInstance3D" parent="Arena" unique_id=965641906]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.24, 0)
+script = ExtResource("3")
+field_size = Vector2(52, 25)
+
+[node name="Cover" type="Node3D" parent="Arena" unique_id=240893365]
+
+[node name="CarA" parent="Arena/Cover" unique_id=745811039 instance=ExtResource("4")]
+transform = Transform3D(0.8469178, 0, 0.5317238, 0, 1, 0, -0.5317238, 0, 0.8469178, -4.382146, 0, 3.501608)
+
+[node name="CarA2" parent="Arena/Cover" unique_id=1170543900 instance=ExtResource("4")]
+transform = Transform3D(-0.9926034, 0, 0.12140167, 0, 1, 0, -0.12140167, 0, -0.9926034, -3.0840435, 0, 7.9216337)
+
+[node name="CarB" parent="Arena/Cover" unique_id=898023491 instance=ExtResource("4")]
+transform = Transform3D(0.47738877, 0, 0.87869215, 0, 1, 0, -0.87869215, 0, 0.47738877, 2.2775264, 0, -3.059959)
+
+[node name="CarB4" parent="Arena/Cover" unique_id=877381387 instance=ExtResource("4")]
+transform = Transform3D(0.9987274, 0, 0.05043611, 0, 1, 0, -0.05043611, 0, 0.9987274, 5.111418, -1.9073486e-06, -0.43408346)
+
+
+[node name="BattleCamera" type="Camera3D" parent="." unique_id=1734700006]
+current = true
+fov = 50.0
+script = ExtResource("6")
+
+
+process_mode = 3
+environment = SubResource("Sky")

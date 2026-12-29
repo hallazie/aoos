@@ -49,7 +49,10 @@ func check():
     for obj in demo.get_node("Cover").get_children(): obj.free()
     demo.get_node("SpawnA").position=Vector3(0,0,5)
     demo.get_node("SpawnB").position=Vector3(0,0,-5)
-    for side in ["SpawnA","SpawnB"]: demo.get_node(side).rotation.y=PI*.5
+    # Keep both targets active for the full movement check on this short map.
+    for side in ["SpawnA","SpawnB"]:
+        demo.get_node(side).rotation.y=PI*.5
+        demo.get_node(side+"/Cube").max_health=10000
     root.add_child(demo)
     assert(demo.cover.slots.is_empty())
     assert(demo.field.axis.is_equal_approx(Vector3.FORWARD))

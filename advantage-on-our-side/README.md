@@ -1,6 +1,36 @@
 # Advantage on Our Side
 
-Godot 4.6。当前 F5 入口为 demos/frontline.tscn。原单兵演示可打开 demos/rifleman_demo.tscn 并按 F6 运行。单兵自动演示每 10 秒循环一次，先持枪待机，再绕圈移动并独立转向射击。
+Godot 4.6。按 F5 进入 `battle/operation.tscn`，开局停在下令阶段。原交战演示保留在 `demos/frontline.tscn`，可用 F6 单独运行。
+
+开发依据见 [游戏设计](docs/game-design.md)、[架构边界](docs/architecture.md) 和 [分阶段计划与验收](docs/roadmap.md)。当前实现到 Phase 1。
+
+## 小队作战
+
+1. 部署时从左上角选择任务。默认三小时内夺取枢纽。鼠标悬停可查看条件，行动开始后锁定任务类型。
+2. 选择下方小队，金色圆环标出成员。选好命令和地区后点“下令”，也可选好命令直接点击地图地区名。◆ 表示当前命令目标。下拉框的草稿在切换小队时放弃。
+3. 点击“开始行动”或按空格。行动中可随时改令，空格切换暂停与继续，数字 1、2、4 或顶部菜单切换倍率。滚轮缩放，中键旋转，右键平移，Home 复位。
+4. 暂停时战斗冻结，仍可下令、撤销和移动相机。恢复时只提交改动小队的最后指令。原命令被替换后不会自动恢复。“撤销”停止小队移动及自主交战，可重新下令。重复提交相同的有效命令不重置成员动作。
+5. 整点自动检查任务，没有强制战报。任务结束后显示总减员与物资，点击“重新部署”开始新局。
+
+默认 1× 下每游戏小时对应 60 秒模拟时间，可在 Operation 根节点修改 `seconds_per_hour`。倍率同时影响移动、射击、冷却和任务时钟。每方 5 支三人突击队、侦察队、医疗队和炊事班各 2 人，以及 2 个双机编组。没有自动增援。
+
+**胜负规则** 只有地面单位参与占领。双方同时在场为争夺，无地面单位则中立。夺取要求在任一整点独占枢纽，守住要求连续三个整点独占西营。全歼要求在时限内消灭全部敌人，包括直升机。己方全灭立即失败，双方同时全灭为平局。
+
+| 命令 | 当前效果 |
+| --- | --- |
+| 前往 | 直达指定区域内分配的位置，途中允许开火。全部幸存者到位后完成，原地待命 |
+| 撤退 | 取消旧目标，停止主动接敌，移至指定地区的落点后待命。当前按普通路径绕障，尚无自动避敌选路 |
+| 强攻 | 直接向区域内的编队位置推进，途中自主开火，不主动停靠掩体 |
+| 驻守 | 分散到目标区域，遇敌可寻找掩体、探身射击 |
+| 侦察 | 扩大视野，进入区域后更新敌人数，离开后保留最后一次报告，可能过时 |
+| 采集 | 地面小队抵达并独占后每小时采一次，炊事班采两份，其他小队一份。每区初始四份，耗尽后结束采集 |
+| 支援 | 抵达后提高六米内其他友队成员的射速。医疗队另有三个医疗包，每次恢复 35 生命，冷却三秒，用尽后自动消耗物资 |
+
+侦察目前提供区域统计，未实现战争迷雾。直升机使用简模、固定高度和直线路径。不同地面兵种共用步枪兵模型。支援用射速加成模拟，尚无交替掩护动作。
+
+## 单兵演示
+
+原单兵演示可打开 demos/rifleman_demo.tscn 并按 F6 运行。单兵自动演示每 10 秒循环一次，先持枪待机，再绕圈移动并独立转向射击。
 
 按 Tab 切换手动与自动，WASD 移动，鼠标指向地面决定朝向，按住左键连续开火，空格单发，滚轮缩放。
 
@@ -19,8 +49,8 @@ Godot 4.6。当前 F5 入口为 demos/frontline.tscn。原单兵演示可打开 
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| spawn_interval | 1.3 | 双方各自每次补充一人的间隔秒数 |
-| team_limit | 5 | 每方最多 5 名存活士兵，阵亡后才补充，尸体不计入 |
+| spawn_interval | 0.2 | 双方各自每次补充一人的间隔秒数 |
+| team_limit | 10 | 每方最多 10 名存活士兵，阵亡后才补充，尸体不计入 |
 | move_speed | 2.15 | 米每秒 |
 | shot_interval | 0.53 | 基础射击间隔秒数，有小幅随机变化 |
 | bullet_speed | 38 | 弹速，米每秒 |
@@ -51,24 +81,27 @@ Frontline 通过 configure_battle 提供单位列表和地形。步枪兵在目�
 - `apply_explosion(center, radius, impulse, power)` 使用世界坐标、半径、中心冲量与半径内伤害。冲量按距离衰减。存活者仅受伤，致死或已死亡时由物理系统接管。死亡单位根节点留在死亡点，查询实际位置请读取 `ragdoll.bodies.Spine.global_position`。
 - 新地图请在物理层 1 提供地面碰撞。物理层 19 为布娃娃和枪械。休眠时暂停骨骼同步，唤醒后恢复。单位不会在死亡后自动销毁，长时间持续增援会增加内存和渲染开销。
 
-## 项目分区
+## 小队模式的扩展入口
 
-| 路径 | 职责 |
+`battle/operation.gd` 按场景创建管理器。它负责协调阶段、提交双方命令、冻结场景树和结算。相机和界面在暂停时继续响应。成员每个物理帧推进，地区和任务效果每 0.25 秒更新一次，整点再刷新一次。
+
+| 文件 | 扩展方法 |
 | --- | --- |
-| strategy/turns、deployment、tactics | 回合推进、部署和战术选择 |
-| battle/tactical_points、simulation | 战术点与实时战斗结算 |
-| maps | 战场场景 |
-| data/units、data/tactics | 单位与战术的配置资源 |
-| units/infantry/rifleman | 步枪兵场景、蒙皮网格、动作控制 |
-| weapons/rifles | 独立步枪，原点为主握把，Muzzle 为枪口，SupportGrip 为前握点 |
-| ui/planning、ui/battle | 部署界面与即时战斗界面 |
-| demos、tests、tools | 演示、回归测试、模型生成与预览 |
+| core/time/game_clock.gd | 模拟时间、倍率、整点和引擎设置恢复 |
+| strategy/orders | SquadOrder 定义意图与状态，OrderManager 校验、替换、取消和提交命令 |
+| strategy/mission_manager.gd | 在 Goal、LABELS、select、check 中添加任务及整点或即时判定，同步更新界面提示 |
+| maps/crossroads.gd、strategy/region_manager.gd | 替换地区名、多边形和集结点。顶点使用 Arena 局部 XZ 坐标，需与场景尺寸、出生位置和目标编号对应 |
+| data/units/roster.gd | 修改小队数、人数、速度、射速、视距和技能。factory 接收阵营，返回尚未加入场景的单位 |
+| strategy/deployment | Squad 保存成员、当前命令和消耗品。SquadManager.dispatch 只给指定队伍分配落点 |
+| strategy/tactics | EnemyPlanner.plan 在开局和整点调整敌方部署。新增命令时检查 SquadOrder.Task、TASKS 和 Squad.allows，并实现执行与收尾逻辑 |
+| units/tactical_unit.gd | 共用生命、移动、掩体、瞄准和开火时序。派生类创建受击区域并实现动作、开火和死亡表现，参考 infantry/rifleman 与 helicopter.gd |
+| units/contact_sensor.gd、weapons/projectile_weapon.gd | 可给实例替换 sensor.choose 和 weapon.launch，独立改变目标选择与武器行为 |
+| ui/planning/command_panel.gd | 卡片、命令输入、地区标注、时钟与战报 |
+| battle/simulation | 掩体预订、绕障路径、弹道和原演示基地 |
 
-目前部署、战术点、战斗结算、配置和正式界面只预留目录。建议部署阶段按战术点保存单位命令，战斗阶段由模拟层统一推进单位位置、目标和伤害，展示层读取模拟结果。
+## 步枪兵接入
 
-## 接入
-
-实例化 units/infantry/rifleman/rifleman.tscn，脚底为原点，Y 向上，本地 -Z 向前。每帧由外部更新位置并传入世界速度和瞄准向量。角色不会自行移动。
+实例化 units/infantry/rifleman/rifleman.tscn，脚底为原点，Y 向上，本地 -Z 向前。每帧由外部更新位置并传入世界速度和瞄准向量。未下达命令时角色不会自行移动。调用 configure_battle 后可用 move_to 或 attack_target 启用自主行动。
 
 ```gdscript
 soldier.global_position = world_position
@@ -88,6 +121,7 @@ Skeleton3D 使用分段刚性蒙皮。Locomotion 播放 Stand、Run 或 Backpeda
 ```sh
 godot --headless --script tools/build_rifleman.gd
 godot --headless --script tools/build_hatchback.gd
+godot --headless --fixed-fps 60 --quit-after 4600 --script tests/operation_test.gd
 godot --headless --fixed-fps 60 --quit-after 165 --script tests/battle_camera_test.gd
 godot --headless --fixed-fps 60 --quit-after 650 --script tests/layout_test.gd
 godot --headless --fixed-fps 60 --quit-after 2000 --script tests/cover_hold_test.gd
