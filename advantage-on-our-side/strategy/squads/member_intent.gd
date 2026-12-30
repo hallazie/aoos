@@ -1,4 +1,5 @@
 extends RefCounted
+## 描述成员当前的战术分工、关注目标和临时路点，保留单位原有的命令落点。
 
 # Short-lived coordination hints. The order's final slot stays on the unit.
 enum Role { ADVANCE, COVER, HOLD, RALLY, WITHDRAW }

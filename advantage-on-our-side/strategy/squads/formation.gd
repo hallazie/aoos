@@ -1,4 +1,5 @@
 extends RefCounted
+## 为小队成员寻找可通行且互不重叠的编队落点。
 
 const Order = preload("res://strategy/orders/squad_order.gd")
 

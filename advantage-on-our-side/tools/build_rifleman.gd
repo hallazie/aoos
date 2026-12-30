@@ -1,7 +1,8 @@
 extends SceneTree
+## 生成士兵骨骼、网格、动画和步枪模型，运行时会覆盖对应场景与网格资源。
 
-const UNIT = "res://units/infantry/rifleman/"
-const GUN = "res://weapons/rifles/"
+const UNIT = "res://prefabs/characters/infantry/rifleman/"
+const GUN = "res://prefabs/weapons/rifles/"
 
 const DARK = "302737"
 const OLIVE = "93955b"
@@ -261,7 +262,7 @@ func soldier():
 			if val is Vector3: rig.set_bone_pose_position(id,val)
 			else: rig.set_bone_pose_rotation(id,val)
 	hand.transform=rig.get_bone_global_pose(rig.find_bone("WeaponSocket"))
-	root.set_script(load(UNIT+"rifleman.gd"))
+	root.set_script(load("res://scripts/characters/infantry/rifleman/rifleman.gd"))
 	save_scene(root,UNIT+"rifleman.tscn")
 
 func key(a,label,t,value):

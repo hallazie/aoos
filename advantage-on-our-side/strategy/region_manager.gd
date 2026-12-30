@@ -1,4 +1,5 @@
 extends RefCounted
+## 查询单位所在区域和区域间路径，更新控制权与占领进度，并计算集结位置。
 
 const NEUTRAL = -1
 const CONTESTED = -2

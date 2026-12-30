@@ -1,4 +1,5 @@
 extends Node3D
+## 演示单个步枪兵的移动和射击姿态，处理演示输入并显示当前状态。
 
 @onready var unit = $Rifleman
 var camera := Camera3D.new()

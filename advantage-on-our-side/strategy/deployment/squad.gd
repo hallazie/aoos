@@ -1,10 +1,12 @@
 extends RefCounted
+## 保存单支小队的成员、命令与决策状态，筛选幸存者并判断可执行的任务。
 
+const Profile = preload("res://scripts/resources/squad_profile.gd")
 const Order = preload("res://strategy/orders/squad_order.gd")
 var brain := preload("res://strategy/squads/squad_brain.gd").new()
 var title: String
 var team: int
-var profile: Dictionary
+var profile: Profile
 var members := []
 var order: Order
 var kits := 3
@@ -14,7 +16,7 @@ var collected_hour := -1
 func _init(side, spec, index):
     profile = spec
     team = side
-    title = spec.title + str(index+1)
+    title = (spec.enemy_title if side == 1 and spec.enemy_title else spec.title) + str(index+1)
 
 func survivors() -> Array:
     return members.filter(func(u): return not u.dead)

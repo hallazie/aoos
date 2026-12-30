@@ -1,4 +1,5 @@
 extends RefCounted
+## 校验和替换小队命令，暂存暂停期间的改令，并跟踪执行、受阻重试和结束状态。
 
 const Order = preload("res://strategy/orders/squad_order.gd")
 const Task = Order.Task

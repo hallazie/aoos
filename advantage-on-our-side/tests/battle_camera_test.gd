@@ -1,4 +1,5 @@
 extends SceneTree
+## 验证相机取景、俯角、缩放边界、旋转后的平移、拖拽释放、血条显示和复位。
 
 func _initialize():
     call_deferred("check")

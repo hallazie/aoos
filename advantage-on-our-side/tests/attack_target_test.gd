@@ -1,4 +1,5 @@
 extends SceneTree
+## 验证步枪兵能绕过车辆进入射程并摧毁目标，也能通过同一攻击接口追击移动单位。
 
 func _initialize():
     call_deferred("check")
@@ -29,8 +30,8 @@ func check():
     print("PASS crossed midfield, routed around cars, stopped in range and destroyed B at ",arena.elapsed)
     arena.free()
     # Same command against a moving infantry target.
-    var a=load("res://units/infantry/rifleman/rifleman.tscn").instantiate()
-    var b=load("res://units/infantry/rifleman/rifleman_red.tscn").instantiate()
+    var a=load("res://prefabs/characters/infantry/rifleman/rifleman.tscn").instantiate()
+    var b=load("res://prefabs/characters/infantry/rifleman/rifleman_red.tscn").instantiate()
     b.position.z=-14.
     root.add_child(a)
     root.add_child(b)

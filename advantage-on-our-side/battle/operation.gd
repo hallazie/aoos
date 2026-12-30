@@ -1,70 +1,88 @@
 extends Node3D
+## 管理单局行动的部署、运行、暂停和结束，校验玩家输入并发布本局状态变化。
+
+signal state_changed
+signal gate_blocked(id: String)
+signal redeploy_requested
 
 const GameClock = preload("res://core/time/game_clock.gd")
 const Phase = GameClock.Phase
-const Orders = preload("res://strategy/orders/order_manager.gd")
-const Missions = preload("res://strategy/mission_manager.gd")
-const Regions = preload("res://strategy/region_manager.gd")
-const Roster = preload("res://data/units/roster.gd")
-const Layout = preload("res://maps/crossroads.gd")
+const Config = preload("res://scripts/resources/operation_config.gd")
+const Runtime = preload("res://scripts/system/runtime_manager.gd")
+const Orders = Runtime.Orders
+
+@export var config: Config
 @export_range(1.0,3600.0) var seconds_per_hour := 60.0
-var clock: GameClock
-var orders: Orders
-var mission := Missions.new()
-var board := Regions.new(Layout.new())
-var force := preload("res://strategy/deployment/squad_manager.gd").new()
-var enemy := preload("res://strategy/tactics/enemy_planner.gd").new()
-var tasks := preload("res://strategy/tactics/task_manager.gd").new()
-var terrain := preload("res://battle/simulation/cover_tactics.gd").new()
-var hud := preload("res://ui/planning/command_panel.gd").new()
-var starting_counts := []
-var pulse := 0.0
-var _previous_pause := false
+
+@onready var runtime: Runtime = $Runtime
 @onready var arena = $Arena
+@onready var hud = $UI
+@onready var pause_menu: CanvasLayer = $PauseMenu
 
-func profiles(_side: int):
-    return Roster.profiles()
-
-func spawn(side: int, index: int) -> Vector3:
-    var x := 23.0 - floorf(index/10.0)*2.5
-    return Vector3(x if side else -x,0,(index%10-4.5)*2.2)
-
-func set_gate(id: String, open: bool) -> bool:
-    if clock.phase == Phase.FINISHED or not board.gates.has(id): return false
-    if board.gates[id] == open: return true
-    for obj in arena.get_node("Cover").get_children():
-        if not obj.has_method("footprint") or obj.gate_id != id: continue
-        if not open:
-            var half = obj.footprint() + Vector2.ONE*.1
-            for u in force.units:
-                if u.elevation > 0: continue
-                var q = obj.to_local(u.global_position)
-                if absf(q.x) < half.x and absf(q.z) < half.y: return false
-        obj.set_open(open)
-        board.gates[id] = open
-        terrain.setup(arena.get_node("Battlefield"),arena.get_node("Cover").get_children())
-        hud.refresh()
-        return true
-    return false
+var clock: GameClock
+var starting_counts := []
+var _previous_pause := false
+var board:
+    get: return runtime.board
+var force:
+    get: return runtime.force
+var terrain:
+    get: return runtime.terrain
+var mission:
+    get: return runtime.mission
+var orders: Orders:
+    get: return runtime.orders
 
 func _ready():
+    if not config or not config.valid():
+        push_error("行动配置缺失或编制与部署点不匹配")
+        process_mode = PROCESS_MODE_DISABLED
+        return
     _previous_pause = get_tree().paused
     clock = GameClock.new(seconds_per_hour)
-    mission.capture_region = board.map.OBJECTIVE
-    mission.home_region = board.map.HOME
-    mission.select(mission.goal)
     clock.set_speed(1)
-    terrain.setup(arena.get_node("Battlefield"),arena.get_node("Cover").get_children())
-    terrain.regions = board
-    force.deploy(arena,terrain,profiles,spawn)
-    board.update(force.units,0.0,true)
-    orders = Orders.new(force,board,terrain)
-    orders.defaults()
-    add_child(hud)
-    hud.setup(self)
+    runtime.deploy(arena,config)
+    get_tree().process_frame.connect(_preview_idle)
+    $BattleCamera.setup($Arena/Battlefield.bounds.grow(5))
+    hud.setup(self,$BattleCamera)
+    $InputHandler.setup(self)
+    $PauseMenu/%Resume.pressed.connect(toggle_pause_menu)
+    $PauseMenu/%Quit.pressed.connect(get_tree().quit)
     _phase(Phase.DEPLOYMENT)
 
+# 菜单只冻结场景树，保留原行动阶段和未提交的战术命令。
+func toggle_pause_menu():
+    var open := not pause_menu.visible
+    pause_menu.visible = open
+    get_tree().paused = open or clock.phase != Phase.RUNNING
+    hud.process_mode = PROCESS_MODE_DISABLED if open else PROCESS_MODE_ALWAYS
+    $BattleCamera.set_menu_open(open)
+    if open: $PauseMenu/%Resume.grab_focus()
+
+func toggle_gate(id: String):
+    if clock.phase == Phase.FINISHED or not board.gates.has(id): return
+    if not set_gate(id,not board.gates[id]): gate_blocked.emit(id)
+
+func set_gate(id: String, open: bool) -> bool:
+    if clock.phase == Phase.FINISHED or not runtime.set_gate(id,open): return false
+    state_changed.emit()
+    return true
+
+func select_mission(index: int) -> bool:
+    if clock.phase != Phase.DEPLOYMENT or index not in Runtime.Missions.Goal.values(): return false
+    mission.select(index)
+    state_changed.emit()
+    return true
+
+# 部署阶段只推进步兵待机姿态，战术暂停时不再播放。
+func _preview_idle():
+    if pause_menu.visible: return
+    for u in force.units:
+        if u.has_method("preview_idle"): u.preview_idle(get_process_delta_time())
+
 func _exit_tree():
+    if get_tree().process_frame.is_connected(_preview_idle):
+        get_tree().process_frame.disconnect(_preview_idle)
     if clock:
         clock.restore()
         get_tree().paused = _previous_pause
@@ -72,10 +90,10 @@ func _exit_tree():
 func _phase(value: GameClock.Phase):
     clock.phase = value
     get_tree().paused = value != Phase.RUNNING
-    hud.refresh()
+    state_changed.emit()
 
 func set_speed(value: int):
-    if clock.set_speed(value): hud.refresh()
+    if clock.set_speed(value): state_changed.emit()
 
 func issue(index: int, task: int, zone: int, stance: int = Orders.Order.Stance.STANDARD) -> bool:
     if clock.phase == Phase.FINISHED or not orders.submit(0,index,task,zone,stance): return false
@@ -89,14 +107,14 @@ func cancel(index: int) -> bool:
 
 func _apply_edit():
     if clock.phase == Phase.RUNNING: orders.commit()
-    hud.refresh()
+    state_changed.emit()
 
 func primary():
     match clock.phase:
         Phase.DEPLOYMENT:
+            get_tree().process_frame.disconnect(_preview_idle)
             starting_counts = force.alive.duplicate()
-            enemy.plan(force,board,mission,orders)
-            orders.commit()
+            runtime.plan_orders()
             _phase(Phase.RUNNING)
         Phase.RUNNING:
             _phase(Phase.PAUSED)
@@ -104,24 +122,15 @@ func primary():
             orders.commit()
             _phase(Phase.RUNNING)
         Phase.FINISHED:
-            get_tree().reload_current_scene()
+            if get_tree().current_scene == self:
+                get_tree().reload_current_scene()
+            else:
+                redeploy_requested.emit()
 
 func _physics_process(delta):
-    if clock.phase != Phase.RUNNING: return
-    var on_hour := clock.advance(delta)
-    pulse += delta
-    if pulse < .25 and not on_hour and 0 not in force.alive: return
-    board.update(force.units,pulse)
-    # The tick ending exactly on the hour belongs to the preceding interval.
-    tasks.tick(force,board,pulse,clock.hours - int(on_hour))
-    orders.update(pulse)
-    pulse = 0.0
-    if mission.check(force.alive,board.owners,clock.hours,on_hour):
-        orders.close()
+    if clock.phase != Phase.RUNNING or not runtime.step(clock,delta): return
+    if mission.result != Runtime.Missions.Result.RUNNING:
         clock.restore()
         _phase(Phase.FINISHED)
-        return
-    if on_hour:
-        enemy.plan(force,board,mission,orders)
-        orders.commit()
-    hud.refresh()
+    else:
+        state_changed.emit()

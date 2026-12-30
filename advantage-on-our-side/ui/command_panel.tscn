@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/command_panel.gd" id="1"]
+
+[node name="UI" type="CanvasLayer"]
+script = ExtResource("1")
+process_mode = 3
+
+[node name="Top" type="PanelContainer" parent="."]
+
+[node name="Bar" type="HBoxContainer" parent="Top"]
+
+[node name="Bottom" type="PanelContainer" parent="."]
+
+[node name="Bar" type="HBoxContainer" parent="Bottom"]
+
+[node name="Goal" type="OptionButton" parent="Top/Bar"]
+
+[node name="Title" type="Label" parent="Top/Bar"]
+
+[node name="Speed" type="OptionButton" parent="Top/Bar"]
+
+[node name="Action" type="Button" parent="Top/Bar"]
+
+[node name="Squads" type="GridContainer" parent="Bottom/Bar"]
+
+[node name="Orders" type="VBoxContainer" parent="Bottom/Bar"]
+
+[node name="Summary" type="Label" parent="Bottom/Bar/Orders"]
+
+[node name="Report" type="Label" parent="Bottom/Bar/Orders"]
+
+[node name="Roles" type="Label" parent="Bottom/Bar/Orders"]
+
+[node name="Row" type="HBoxContainer" parent="Bottom/Bar/Orders"]
+
+[node name="Task" type="OptionButton" parent="Bottom/Bar/Orders/Row"]
+
+[node name="Zone" type="OptionButton" parent="Bottom/Bar/Orders/Row"]
+
+[node name="Stance" type="OptionButton" parent="Bottom/Bar/Orders/Row"]
+
+[node name="Send" type="Button" parent="Bottom/Bar/Orders/Row"]
+
+[node name="Cancel" type="Button" parent="Bottom/Bar/Orders/Row"]

@@ -1,4 +1,5 @@
 extends RefCounted
+## 维护行动阶段和时间倍率，按模拟时间累计游戏小时并生成时钟显示文本。
 
 enum Phase { DEPLOYMENT, RUNNING, PAUSED, FINISHED }
 const SPEEDS = [1, 2, 4]

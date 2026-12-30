@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="OperationConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/operation_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/resources/squad_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://maps/industrial_park/layout.gd" id="layout"]
+[ext_resource type="PackedScene" path="res://prefabs/characters/infantry/rifleman/rifleman.tscn" id="green"]
+[ext_resource type="PackedScene" path="res://prefabs/characters/infantry/rifleman/rifleman_red.tscn" id="red"]
+
+[sub_resource type="Resource" id="team0"]
+script = ExtResource("profile")
+title = "突击"
+enemy_title = "守卫"
+groups = 2
+size = 4
+speed = 2.15
+interval = 0.53
+vision = 1.0
+skill = "none"
+unit_scene = ExtResource("green")
+enemy_scene = ExtResource("red")
+
+[sub_resource type="Resource" id="team1"]
+script = ExtResource("profile")
+title = "侦察"
+enemy_title = "巡逻"
+groups = 1
+size = 3
+speed = 2.75
+interval = 0.65
+vision = 1.5
+skill = "scout"
+unit_scene = ExtResource("green")
+enemy_scene = ExtResource("red")
+
+[resource]
+script = ExtResource("config")
+layout = ExtResource("layout")
+profiles = Array[ExtResource("profile")]([SubResource("team0"), SubResource("team1")])

@@ -1,7 +1,8 @@
 extends SceneTree
+## 验证车辆受击时的车身与车轮表现、掩体遮挡高度、探身射击循环和阵营人数上限。
 
-const CAR=preload("res://vehicles/hatchback/hatchback.tscn")
-const TRACER=preload("res://battle/simulation/tracer.gd")
+const CAR=preload("res://prefabs/vehicles/hatchback/hatchback.tscn")
+const TRACER=preload("res://scripts/combat/tracer.gd")
 var hits=[]
 var fired=[0,0]
 var hidden=[false,false]
@@ -34,7 +35,7 @@ func check():
 		assert(root.world_3d.direct_space_state.intersect_ray(query).is_empty()==(z>0))
 	car.queue_free()
 	await process_frame
-	var shooter=load("res://units/infantry/rifleman/rifleman.tscn").instantiate()
+	var shooter=load("res://prefabs/characters/infantry/rifleman/rifleman.tscn").instantiate()
 	root.add_child(shooter)
 	shooter.set_motion(Vector3.ZERO,Vector3.FORWARD)
 	var samples=[]

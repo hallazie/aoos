@@ -1,4 +1,5 @@
 extends RefCounted
+## 根据选定的夺取、守住或全歼任务，结合区域归属、存活情况和时限判定胜负。
 
 enum Goal { CAPTURE, HOLD, ELIMINATE }
 enum Result { RUNNING, WON, LOST, DRAW }

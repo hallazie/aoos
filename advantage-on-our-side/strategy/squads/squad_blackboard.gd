@@ -1,4 +1,5 @@
 extends RefCounted
+## 汇总成员感知到的敌情和求援信息，为小队本轮决策提供共享信息并分配目标。
 
 # One snapshot per squad decision. Contacts come exclusively from member
 # observations. Never sample the enemy roster or the global region counts here.

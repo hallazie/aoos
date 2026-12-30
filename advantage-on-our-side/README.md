@@ -1,12 +1,16 @@
 # Advantage on Our Side
 
-Godot 4.6。按 F5 进入 [工业园区](maps/industrial_park/industrial_park.tscn)，开局停在部署阶段。五区综合测试仍可打开 [operation.tscn](battle/operation.tscn) 按 F6。原交战演示保留在 `demos/frontline.tscn`，可用 F6 单独运行。
+Godot 4.6。按 F5 从 [game.tscn](game.tscn) 进入 [工业园区](maps/industrial_park/industrial_park.tscn)，开局停在部署阶段。五区综合测试仍可打开 [operation.tscn](battle/operation.tscn) 按 F6。原交战演示保留在 `demos/frontline.tscn`，可用 F6 单独运行。
 
-开发依据见 [游戏设计](docs/game-design.md)、[架构边界](docs/architecture.md) 和 [分阶段计划与验收](docs/roadmap.md)。当前实现到 Phase 3。
+开发依据见 [游戏设计](docs/game_design.md)、[架构边界](docs/architecture.md) 和 [分阶段计划与验收](docs/roadmap.md)。当前实现到 Phase 3。
+
+## 文件命名
+
+工程内的文件和目录统一使用小写 `snake_case`，例如 `scripts/system/game_manager.gd` 和 `maps/industrial_park/`。资源路径的大小写必须与磁盘一致。保留 `README.md`、`AGENTS.md` 和工具要求的特殊文件名。场景节点与 GDScript 类型继续使用 `PascalCase`。
 
 ## 工业园区测试
 
-72 × 42 米单层地图，双方各 11 人。我方两支四人突击队和一支三人侦察队。仓库和控制室共墙无门。控制室可经中庭正门 G 或装配间侧门 H 到达。墙、货柜和关闭的门阻挡地面通行、视线和射击，逻辑区域边界不阻断射击。
+72 × 42 米单层地图，双方各 11 人。我方两支四人突击队和一支三人侦察队分组集结在西入口，成员随机散开并播放待机动作。敌方两支守卫队分别驻扎在装配间和装卸区，巡逻队驻扎在设备区。仓库和控制室共墙无门。控制室可经中庭正门 G 或装配间侧门 H 到达。墙、货柜和关闭的门阻挡地面通行、视线和射击，逻辑区域边界不阻断射击。
 
 1. 选择突击队，向控制室下达「前往」。点击顶部 G 或按 G 关闭正门，此时应经装配间绕行。
 2. 在小队进入前按 H 关闭侧门，两门都关闭后观察卡片「通路受阻」。重开任一门，受阻命令自动重试。门内有人时拒绝关门。门控是测试工具，暂停时也可以操作。
@@ -15,6 +19,8 @@ Godot 4.6。按 F5 进入 [工业园区](maps/industrial_park/industrial_park.ts
 使用 `godot --rendering-method gl_compatibility --script tools/preview_park.gd` 可重新生成 `.godot/industrial_park.png`。
 
 ## 小队作战
+
+按 Esc 打开暂停菜单，战场、指挥界面和相机暂停操作。再次按 Esc 或点击“继续”返回原阶段，点击“退出”关闭游戏。
 
 1. 部署时从左上角选择任务。园区默认三小时内夺取控制室。鼠标悬停可查看条件，行动开始后锁定任务类型。
 2. 选择下方小队，金色圆环标出成员。选好命令、地区和行动倾向后点“下令”，也可选好命令直接点击地图地区名。◆ 表示当前命令目标。下拉框的草稿在切换小队时放弃。
@@ -60,7 +66,7 @@ Godot 4.6。按 F5 进入 [工业园区](maps/industrial_park/industrial_park.ts
 | --- | --- |
 | SpawnA、SpawnB | 在 XZ 平面分别拖动。各自的 Width 以米为单位控制出生线全长，绕 Y 轴旋转可改变出生线角度。两端短线表示实际范围。 |
 | Battlefield | Field Size 的 X 和 Y 分别设置世界 X 与 Z 方向的场地尺寸。可沿 XZ 平移场地，地面高度保留 Y = -0.24，别旋转地面。 |
-| Cover 下的汽车 | 直接移动、绕 Y 轴旋转、Ctrl+D 复制或删除。也可将 vehicles/hatchback/hatchback.tscn 实例化为 Cover 的直接子节点。 |
+| Cover 下的汽车 | 直接移动、绕 Y 轴旋转、Ctrl+D 复制或删除。也可将 prefabs/vehicles/hatchback/hatchback.tscn 实例化为 Cover 的直接子节点。 |
 | Frontline | 调整增援间隔、在场上限和战斗参数。步枪兵视野随自身射程变化。 |
 
 两条出生线的中心决定进攻轴，两点的垂直平分线是双方中线。编辑器实时显示网格、出生范围和中线。出生线应完整放在己方场内，避免与车重叠。运行时无效出生位置会重新采样，找不到可用位置就跳过这次增援。战场使用透视相机，启动时自动框选全场。滚轮向上拉近、向下拉远，俯角随距离在 7.5° 和 64° 之间平滑变化。按住鼠标中键左右拖拽，围绕当前观察点水平旋转。按住鼠标右键拖拽，沿当前画面方向平移。按 Home 恢复初始方向和全景。可在 BattleCamera 节点调整机位距离、俯角、滚轮步长、拖拽速度和旋转灵敏度（Orbit Sensitivity）。顶部显示双方目标生命值、各方存活人数、累计阵亡和对战时间。
@@ -85,8 +91,8 @@ Frontline 通过 configure_battle 提供单位列表和地形。步枪兵在目�
 
 ## 汽车与掩体
 
-- vehicles/hatchback/hatchback.tscn 为独立的红色两厢车，车头朝本地 +Z。Body 为车身，FrontLeft、FrontRight、RearLeft、RearRight 可独立旋转。Engine 与 Cabin 分别是 0.93 和 1.544 米高的静态碰撞体，使用物理层 1 和 20。命中后车身绕悬挂支点晃动，车轮与判定体保持固定。
-- battle/simulation/cover_tactics.gd 按汽车位置和朝向在两侧计算可预订位置。车头后方右膝跪地、左脚前撑、上身平视，再起身射击，车厢后方横移至车尾并侧倾开火。每轮探身前等待 0.53 至 1.05 秒，射击窗口持续 0.87 至 1.28 秒。阵亡后释放位置。采用汽车拐角可见图寻路，多辆汽车之间应预留通道。普通装饰模型不会自动提供掩体。
+- prefabs/vehicles/hatchback/hatchback.tscn 为独立的红色两厢车，车头朝本地 +Z。Body 为车身，FrontLeft、FrontRight、RearLeft、RearRight 可独立旋转。Engine 与 Cabin 分别是 0.93 和 1.544 米高的静态碰撞体，使用物理层 1 和 20。命中后车身绕悬挂支点晃动，车轮与判定体保持固定。
+- scripts/combat/cover_tactics.gd 按汽车位置和朝向在两侧计算可预订位置。车头后方右膝跪地、左脚前撑、上身平视，再起身射击，车厢后方横移至车尾并侧倾开火。每轮探身前等待 0.53 至 1.05 秒，射击窗口持续 0.87 至 1.28 秒。阵亡后释放位置。采用汽车拐角可见图寻路，多辆汽车之间应预留通道。普通装饰模型不会自动提供掩体。
 - Rifleman 的 spread_degrees 默认为 2.2 度，代表弹道散布半角，设为 0 可关闭。fired 仍输出枪口姿态，实际弹道在此基础上随机偏转。
 
 步枪兵默认 100 生命，单发 34 伤害。take_damage(amount) 触发 damaged，归零后切换为物理布娃娃并触发 died。尸体和掉落的枪在场景内持续保留。物理层 17、18 分别用于 A、B 受击区域，子弹检测敌方和车辆。曳光段显示过去 0.055 秒内的飞行路径，弹头每物理帧扫过整段路径，命中或到达射程后（自主攻击按 attack_range，手动演示为 60 米）尾迹收缩。若外部接管弹道，可关闭 spawn_projectiles 并监听 fired。
@@ -101,7 +107,9 @@ Frontline 通过 configure_battle 提供单位列表和地形。步枪兵在目�
 
 ## 小队模式的扩展入口
 
-`battle/operation.gd` 按场景创建管理器。它负责协调阶段、提交双方命令、冻结场景树和结算。相机和界面在暂停时继续响应。成员每个物理帧推进，地区和任务效果每 0.25 秒更新一次，整点再刷新一次。
+打开 [game.tscn](game.tscn)，修改 Game 的 `initial_operation` 即可切换默认行动。两张行动地图均继承 [行动基场景](prefabs/system/operation.tscn)，可直接按 F6。选中地图根节点，展开 `config → profiles` 调整编制，修改队数时同步调整布局的 `DEPLOYMENT`。
+
+`battle/operation.gd` 管理阶段、玩家命令、暂停和结算。`scripts/system/runtime_manager.gd` 组装本局依赖，推进战场模拟。相机和界面在暂停时继续响应。成员每个物理帧推进，地区和任务效果每 0.25 秒更新一次，整点再刷新一次。
 
 | 文件 | 扩展方法 |
 | --- | --- |
@@ -109,19 +117,21 @@ Frontline 通过 configure_battle 提供单位列表和地形。步枪兵在目�
 | strategy/orders | SquadOrder 定义意图与状态，OrderManager 校验、替换、取消和提交命令 |
 | strategy/mission_manager.gd | 在 Goal、select、check 中添加任务及整点或即时判定，同步更新界面提示 |
 | maps/industrial_park/layout.gd、maps/crossroads.gd、strategy/region_manager.gd | 替换地区名、多边形和集结点。顶点使用 Arena 局部 XZ 坐标，需与场景尺寸、出生位置和目标编号对应 |
-| data/units/roster.gd | 修改小队数、人数、速度、射速、视距和技能。factory 接收阵营，返回尚未加入场景的单位 |
+| data/operations/*.tres | 选择布局、编制、双方单位预制体、速度、射击间隔、视距和技能 |
+| scripts/resources | OperationConfig 校验编制，SquadProfile 为每名成员实例化单位 |
+| scripts/system/input_handler.gd | 行动快捷键。相机操作在同目录的 battle_camera.gd 中处理 |
 | strategy/squads | SquadBrain 判断战术状态，SquadBlackboard 汇总观察与求援，Formation 分配队形，MemberIntent 表达具体职责 |
 | strategy/deployment | Squad 保存成员、当前命令和消耗品。SquadManager.dispatch 只给指定队伍分配落点 |
 | strategy/tactics | EnemyPlanner.plan 在开局和整点调整敌方部署。新增命令时检查 SquadOrder.Task、TASKS 和 Squad.allows，并实现执行与收尾逻辑 |
-| units/tactical_unit.gd | 共用生命、移动、掩体、瞄准和开火时序。派生类创建受击区域并实现动作、开火和死亡表现，人形继承 infantry/infantry_unit.gd，机械继承 machines/machine_unit.gd |
-| units/contact_sensor.gd、weapons/projectile_weapon.gd | 可给实例替换 sensor.choose 和 weapon.launch，独立改变目标选择与武器行为 |
-| ui/planning/command_panel.gd | 卡片、命令输入、地区标注、时钟与战报 |
-| battle/battlefield、units/path_follower.gd | 通用障碍、导航网格、路径缓存与局部避让 |
-| battle/simulation | 掩体预订、弹道和原演示基地 |
+| scripts/characters/tactical_unit.gd | 共用生命、移动、掩体、瞄准和开火时序。派生类创建受击区域并实现动作、开火和死亡表现，人形继承 infantry/infantry_unit.gd，机械继承 machines/machine_unit.gd |
+| scripts/characters/components/contact_sensor.gd、scripts/weapons/projectile_weapon.gd | 可给实例替换 sensor.choose 和 weapon.launch，独立改变目标选择与武器行为 |
+| ui/command_panel.tscn、scripts/ui/command_panel.gd | 卡片、命令输入、地区标注、时钟与战报 |
+| scripts/environment、scripts/characters/components/path_follower.gd | 通用障碍、导航网格、路径缓存与局部避让 |
+| scripts/combat | 掩体预订、弹道和原演示基地 |
 
 ## 步枪兵接入
 
-实例化 units/infantry/rifleman/rifleman.tscn，脚底为原点，Y 向上，本地 -Z 向前。每帧由外部更新位置并传入世界速度和瞄准向量。未下达命令时角色不会自行移动。调用 configure_battle 后可用 move_to 或 attack_target 启用自主行动。
+实例化 prefabs/characters/infantry/rifleman/rifleman.tscn，脚底为原点，Y 向上，本地 -Z 向前。每帧由外部更新位置并传入世界速度和瞄准向量。未下达命令时角色不会自行移动。调用 configure_battle 后可用 move_to 或 attack_target 启用自主行动。
 
 ```gdscript
 soldier.global_position = world_position
@@ -141,6 +151,7 @@ Skeleton3D 使用分段刚性蒙皮。Locomotion 播放 Stand、Run 或 Backpeda
 ```sh
 godot --headless --script tools/build_rifleman.gd
 godot --headless --script tools/build_hatchback.gd
+godot --headless --fixed-fps 60 --quit-after 120 --script tests/game_test.gd
 godot --headless --fixed-fps 60 --quit-after 2450 --script tests/industrial_park_test.gd
 godot --headless --fixed-fps 60 --quit-after 300 --script tests/unit_bases_test.gd
 godot --headless --fixed-fps 60 --quit-after 1250 --script tests/squad_brain_test.gd

@@ -1,7 +1,8 @@
 extends SceneTree
+## 验证单位在掩体内的最低驻守时间，以及敌人持续在场时的驻守行为。
 
 const FRONT=preload("res://demos/frontline.tscn")
-const CAR=preload("res://vehicles/hatchback/hatchback.tscn")
+const CAR=preload("res://prefabs/vehicles/hatchback/hatchback.tscn")
 var shots=0
 
 func _initialize():

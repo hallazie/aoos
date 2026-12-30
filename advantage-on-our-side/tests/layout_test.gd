@@ -1,4 +1,5 @@
 extends SceneTree
+## 验证出生线独立调宽与旋转、场地平移、车辆布置、空场地和斜向战线。
 
 const FRONT=preload("res://demos/frontline.tscn")
 

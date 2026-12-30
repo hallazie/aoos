@@ -1,4 +1,5 @@
 extends SceneTree
+## 导出步枪兵静止和移动瞄准时的预览图，保存到工程的 .godot 目录。
 
 func _initialize():
 	call_deferred("render")

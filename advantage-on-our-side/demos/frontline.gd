@@ -1,10 +1,11 @@
 extends Node3D
+## 运行双方持续增援的交战演示，管理士兵生成、伤亡统计、目标胜负和重开操作。
 
 @onready var field=$Battlefield
 @onready var spawns=[$SpawnA,$SpawnB]
-var cover=preload("res://battle/simulation/cover_tactics.gd").new()
-const GREEN = preload("res://units/infantry/rifleman/rifleman.tscn")
-const RED = preload("res://units/infantry/rifleman/rifleman_red.tscn")
+var cover=preload("res://scripts/combat/cover_tactics.gd").new()
+const GREEN = preload("res://prefabs/characters/infantry/rifleman/rifleman.tscn")
+const RED = preload("res://prefabs/characters/infantry/rifleman/rifleman_red.tscn")
 const COLORS = ["b9d87d","ff7862"]
 @export_range(.2,10.,.1) var spawn_interval := 1.3
 @export_range(1,100) var team_limit := 20
@@ -95,7 +96,7 @@ func _finish(side: int):
     set_physics_process(false)
     for unit in troops: unit.attack_target(null)
     for node in get_children():
-        if node.get_script()==preload("res://battle/simulation/tracer.gd"):
+        if node.get_script()==preload("res://scripts/combat/tracer.gd"):
             node.set_physics_process(false)
             node.queue_free()
     hud.text="TEAM %s WINS    /    R  RESTART" % ("A" if side==0 else "B")

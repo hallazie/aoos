@@ -1,8 +1,9 @@
 extends SceneTree
+## 验证步兵、无骨骼地面机械和空中机械各自的单位配置与行为。
 
 const Park = preload("res://maps/industrial_park/industrial_park.tscn")
-const Machine = preload("res://units/machines/machine_unit.gd")
-const Infantry = preload("res://units/infantry/infantry_unit.gd")
+const Machine = preload("res://scripts/characters/machines/machine_unit.gd")
+const Infantry = preload("res://scripts/characters/infantry/infantry_unit.gd")
 var fired := 0
 
 func _initialize():

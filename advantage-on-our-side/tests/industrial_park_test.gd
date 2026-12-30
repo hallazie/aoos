@@ -1,4 +1,5 @@
 extends SceneTree
+## 验证园区导航网格、掩体和视线遮挡，以及门控引起的改道、命令受阻与恢复和区域占领。
 
 const Scene = preload("res://maps/industrial_park/industrial_park.tscn")
 const Order = preload("res://strategy/orders/squad_order.gd")
@@ -19,6 +20,19 @@ func check():
     var b = op.board
     var t = op.terrain
     assert(b.owners.size() == 11 and op.force.alive == [11,11])
+    var idle = op.force.units[0]
+    var initial_pose = idle.arms.current_animation_position
+    var initial_position = idle.position
+    for i in op.force.squads.size():
+        var zone = [0,0,0,3,6,9][i]
+        var members = op.force.squads[i].members
+        assert(b.owners[zone] == members[0].team)
+        for u in members:
+            assert(b.at(u.position) == zone and t.clear(u.position))
+            assert(u.position.distance_to(members[0].position) < 4.0)
+            assert(u.arms.current_animation == "Idle" and u.legs.current_animation == "Stand")
+            for other in op.force.units:
+                if u != other: assert(u.position.distance_to(other.position) >= 1.0)
     assert(b.region_path(1,2) == [1,4,5,2])
     assert(2 not in b.neighbors(1))
     for i in b.owners.size(): assert(b.at(b.center(i)) == i and t.clear(b.center(i)))
@@ -27,6 +41,8 @@ func check():
     var plaza = b.center(5)
     assert(not t.walkable(a,goal) and not t.route(a,goal).is_empty())
     await frames(3)
+    assert(idle.position == initial_position and op.clock.elapsed == 0.0)
+    assert(idle.arms.current_animation_position != initial_pose)
     assert(op.hud.tags.all(func(tag): return tag.visible))
     op.primary()
     await frames(10)

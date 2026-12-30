@@ -1,7 +1,8 @@
 extends SceneTree
+## 验证分部位命中、倒地刚体释放与休眠，以及爆炸冲量和致命伤害的处理。
 
-const Unit = preload("res://units/infantry/rifleman/rifleman.tscn")
-const Tracer = preload("res://battle/simulation/tracer.gd")
+const Unit = preload("res://prefabs/characters/infantry/rifleman/rifleman.tscn")
+const Tracer = preload("res://scripts/combat/tracer.gd")
 
 func _initialize():
 	call_deferred("check")

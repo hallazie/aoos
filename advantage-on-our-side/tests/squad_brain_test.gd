@@ -1,4 +1,5 @@
 extends SceneTree
+## 验证小队共享敌情、轮换掩护、暂停与改令、减员后集结和医疗求援的持续性。
 
 const Scene = preload("res://battle/operation.tscn")
 const Order = preload("res://strategy/orders/squad_order.gd")

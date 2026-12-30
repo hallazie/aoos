@@ -1,4 +1,5 @@
 extends SceneTree
+## 检查持续交战中的存活与伤亡统计、倒地刚体休眠和战场爆炸效果。
 
 func _initialize():
 	call_deferred("check")
@@ -22,11 +23,11 @@ func check():
 			assert(field.field.bounds.grow(.001).has_point(Vector2(unit.position.x,unit.position.z)))
 			if unit.health<unit.max_health: seen_hit=true
 		for node in field.get_children():
-			if node.get_script()==preload("res://battle/simulation/tracer.gd"):
+			if node.get_script()==preload("res://scripts/combat/tracer.gd"):
 				if node.distance>1. and node.tail>0. and not node.stopped:
 					assert(is_equal_approx(node.distance-node.tail,node.speed*node.EXPOSURE))
 					seen_tracer=true
-			elif node.get_script()==preload("res://units/infantry/rifleman/rifleman.gd") and node.dead:
+			elif node.get_script()==preload("res://scripts/characters/infantry/rifleman/rifleman.gd") and node.dead:
 				assert(node.hurtbox.collision_layer==0)
 				assert(node.ragdoll and node.ragdoll.bodies.size()==11)
 				if node.ragdoll.bodies.Hips.global_position.y<.35:

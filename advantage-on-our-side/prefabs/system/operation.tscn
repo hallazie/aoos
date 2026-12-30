@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://battle/operation.gd" id="operation"]
+[ext_resource type="Script" path="res://scripts/system/runtime_manager.gd" id="runtime"]
+[ext_resource type="Script" path="res://scripts/system/input_handler.gd" id="input"]
+[ext_resource type="PackedScene" path="res://ui/command_panel.tscn" id="ui"]
+[ext_resource type="Script" path="res://scripts/system/battle_camera.gd" id="camera"]
+
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="pause"]
+
+[node name="Operation" type="Node3D"]
+script = ExtResource("operation")
+
+[node name="Runtime" type="Node" parent="."]
+script = ExtResource("runtime")
+
+[node name="InputHandler" type="Node" parent="."]
+script = ExtResource("input")
+
+[node name="UI" parent="." instance=ExtResource("ui")]
+
+[node name="BattleCamera" type="Camera3D" parent="."]
+process_mode = 3
+current = true
+fov = 50.0
+script = ExtResource("camera")
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]

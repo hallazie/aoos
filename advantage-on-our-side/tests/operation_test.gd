@@ -1,4 +1,5 @@
 extends SceneTree
+## 验证行动中的实时改令、战术暂停、任务判定和不同倍率下的模拟时间。
 
 const Scene = preload("res://battle/operation.tscn")
 const Phase = preload("res://core/time/game_clock.gd").Phase
@@ -6,7 +7,7 @@ const Order = preload("res://strategy/orders/squad_order.gd")
 const Task = Order.Task
 const Status = Order.Status
 const Mission = preload("res://strategy/mission_manager.gd")
-const Tracer = preload("res://battle/simulation/tracer.gd")
+const Tracer = preload("res://scripts/combat/tracer.gd")
 
 func _initialize():
     call_deferred("check")
@@ -29,7 +30,12 @@ func check():
     var squads = op.force.squads
     assert(paused and op.clock.phase == Phase.DEPLOYMENT and op.force.alive == [25,25])
     assert(squads.size() == 20 and op.hud.cards.size() == 10)
-    assert(op.board.owners == [0,-1,-1,-1,1])
+    assert(op.board.owners == [0,1,-1,1,1])
+    for squad in squads:
+        var zone = op.board.at(squad.members[0].position)
+        if squad.team == 0: assert(zone == op.board.map.HOME)
+        for u in squad.members:
+            assert(op.board.at(u.position) == zone and op.terrain.clear(u.position))
     for i in 5:
         assert(op.board.at(op.board.center(i)) == i)
         assert(op.hud.tags[i].visible)
@@ -50,6 +56,10 @@ func check():
     op.hud.action.pressed.emit()
     assert(not paused and op.clock.phase == Phase.RUNNING)
     assert(squads.all(func(s): return s.order.status == Status.EXECUTING))
+    # 北岭已有敌军驻守。将一名侦察员放在目标区内，验证报告生成及离区后的保留。
+    var scout = squads[5].members[0]
+    assert(squads[5].order.task == Task.RECON and squads[5].order.region == 1)
+    scout.position = op.board.center(1)
     var old = squads[0].order
     var untouched = squads[1].order
     var teammate = squads[1].members[0]
@@ -76,6 +86,7 @@ func check():
     assert(bullet)
     key(KEY_SPACE)
     assert(paused and op.clock.phase == Phase.PAUSED)
+    var paused_pose = member.arms.current_animation_position
     var snapshot = [op.clock.elapsed,bullet.distance,member.position,teammate.position,
         squads[6].cooldown,op.force.alive.duplicate(),op.board.stock.duplicate(),op.board.intel.duplicate(true)]
     var original_point = member.destination
@@ -87,6 +98,7 @@ func check():
     assert(pending.status == Status.PENDING and pending.task == Task.WITHDRAW)
     assert(member.destination == original_point)
     for n in 12: await process_frame
+    assert(member.arms.current_animation_position == paused_pose)
     assert(snapshot == [op.clock.elapsed,bullet.distance,member.position,teammate.position,
         squads[6].cooldown,op.force.alive,op.board.stock,op.board.intel])
     key(KEY_SPACE)

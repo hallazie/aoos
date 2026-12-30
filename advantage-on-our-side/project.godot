@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="AdvantageOnOurSide"
-run/main_scene="res://maps/industrial_park/industrial_park.tscn"
+run/main_scene="res://game.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -26,3 +26,6 @@ window/size/mode=3
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+anti_aliasing/quality/msaa_2d=3
+anti_aliasing/quality/msaa_3d=3
+anti_aliasing/quality/screen_space_aa=1

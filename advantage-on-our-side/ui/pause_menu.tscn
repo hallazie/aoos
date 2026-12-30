@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[sub_resource type="SystemFont" id="Font"]
+font_names = PackedStringArray("Microsoft YaHei UI", "Noto Sans CJK SC", "PingFang SC")
+
+[sub_resource type="Theme" id="Theme"]
+default_font = SubResource("Font")
+default_font_size = 18
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 32.0
+content_margin_top = 26.0
+content_margin_right = 32.0
+content_margin_bottom = 32.0
+bg_color = Color(0.0667, 0.1294, 0.1765, 1)
+border_width_top = 3
+border_color = Color(0.7255, 0.9137, 0.5451, 1)
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="Primary"]
+bg_color = Color(0.7255, 0.9137, 0.5451, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.8235, 0.9765, 0.6824, 1)
+
+[sub_resource type="StyleBoxFlat" id="Secondary"]
+bg_color = Color(0.149, 0.2314, 0.2863, 1)
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+visible = false
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme")
+color = Color(0.015, 0.035, 0.055, 0.68)
+
+[node name="Center" type="CenterContainer" parent="Shade"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Shade/Center"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Actions" type="VBoxContainer" parent="Shade/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Shade/Center/Panel/Actions"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "游戏暂停"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Shade/Center/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0667, 0.1294, 0.1765, 1)
+theme_override_colors/font_hover_color = Color(0.0667, 0.1294, 0.1765, 1)
+theme_override_colors/font_focus_color = Color(0.0667, 0.1294, 0.1765, 1)
+theme_override_styles/normal = SubResource("Primary")
+theme_override_styles/hover = SubResource("Hover")
+text = "继续"
+
+[node name="Quit" type="Button" parent="Shade/Center/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_styles/normal = SubResource("Secondary")
+text = "退出"

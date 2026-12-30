@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://328d54pnvpu7"]
 
 [ext_resource type="Script" uid="uid://eoonkpy5eocc" path="res://demos/frontline.gd" id="1"]
-[ext_resource type="Script" uid="uid://cgjo62fimr6vc" path="res://demos/spawn_line.gd" id="2"]
-[ext_resource type="Script" uid="uid://pi4ouojo0yrw" path="res://demos/battlefield.gd" id="3"]
-[ext_resource type="PackedScene" path="res://vehicles/hatchback/hatchback.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://battle/simulation/objective.tscn" id="5"]
-[ext_resource type="Script" uid="uid://qkfsv57nprn3" path="res://demos/battle_camera.gd" id="6"]
+[ext_resource type="Script" uid="uid://cgjo62fimr6vc" path="res://scripts/environment/spawn_line.gd" id="2"]
+[ext_resource type="Script" uid="uid://pi4ouojo0yrw" path="res://scripts/environment/battlefield.gd" id="3"]
+[ext_resource type="PackedScene" path="res://prefabs/vehicles/hatchback/hatchback.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://prefabs/combat/objective.tscn" id="5"]
+[ext_resource type="Script" uid="uid://qkfsv57nprn3" path="res://scripts/system/battle_camera.gd" id="6"]
 
 [node name="Frontline" type="Node3D" unique_id=1071402859]
 script = ExtResource("1")

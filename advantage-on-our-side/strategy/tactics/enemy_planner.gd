@@ -1,4 +1,5 @@
 extends RefCounted
+## 根据任务目标和战场状态为敌方小队规划行动命令。
 
 const Task = preload("res://strategy/orders/squad_order.gd").Task
 const Mission = preload("res://strategy/mission_manager.gd")

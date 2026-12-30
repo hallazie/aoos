@@ -1,4 +1,5 @@
 extends SceneTree
+## 渲染工业园区场景并将预览图保存到 .godot/industrial_park.png。
 
 func _initialize():
     call_deferred("render")

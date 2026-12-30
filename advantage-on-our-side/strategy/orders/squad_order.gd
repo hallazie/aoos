@@ -1,4 +1,5 @@
 extends RefCounted
+## 记录一条小队命令的任务、目标和执行状态，提供有效性查询并记录结束原因。
 
 enum Task { ASSAULT, GUARD, RECON, GATHER, SUPPORT, MOVE, WITHDRAW, REGROUP }
 enum Stance { CAUTIOUS, STANDARD, AGGRESSIVE }

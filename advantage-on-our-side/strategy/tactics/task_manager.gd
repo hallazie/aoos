@@ -1,4 +1,5 @@
 extends RefCounted
+## 定期结算小队任务效果，处理物资采集、友军支援和医疗消耗。
 
 const Order = preload("res://strategy/orders/squad_order.gd")
 const Task = Order.Task

@@ -1,4 +1,5 @@
 extends RefCounted
+## 根据命令和小队共享信息协调成员推进、掩护与集结，在改令时重置协作状态。
 
 const Order = preload("res://strategy/orders/squad_order.gd")
 const Task = Order.Task

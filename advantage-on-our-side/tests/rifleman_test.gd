@@ -1,4 +1,5 @@
 extends SceneTree
+## 检查步枪兵在移动和静止射击时的枪口位置与朝向。
 
 var shots: Array[Transform3D] = []
 
@@ -6,7 +7,7 @@ func _initialize():
 	call_deferred("check")
 
 func check():
-	var unit=load("res://units/infantry/rifleman/rifleman.tscn").instantiate()
+	var unit=load("res://prefabs/characters/infantry/rifleman/rifleman.tscn").instantiate()
 	root.add_child(unit)
 	unit.set_process(false)
 	unit.rotation.y=.72

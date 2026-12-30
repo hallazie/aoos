@@ -1,5 +1,7 @@
 @tool
 extends Node3D
+## 绘制工业园区地面标线，检查场内位置并将越界坐标限制在园区范围内。
+
 var bounds := Rect2(-36,-21,72,42)
 var _materials := {}
 

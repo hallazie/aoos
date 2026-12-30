@@ -1,7 +1,13 @@
 extends RefCounted
+## 定义工业园区的区域布局、任务目标和小队部署点，计算出生点与区域标签位置。
 
 const OBJECTIVE = 2
 const HOME = 0
+# 按编制顺序设置小队集结点。守卫驻装配间、装卸区，巡逻队驻设备区。
+const DEPLOYMENT = [
+    [Vector2(-29,-6),Vector2(-32,1),Vector2(-28,8)],
+    [Vector2(16,-14),Vector2(16,0),Vector2(15.2,14)]
+]
 const RECON = [1,3]
 const SUPPLY = [7,9]
 
@@ -26,15 +32,7 @@ func _init():
 func _area(x,z,right,bottom):
     polygons.append(PackedVector2Array([Vector2(x,z),Vector2(right,z),Vector2(right,bottom),Vector2(x,bottom)]))
 
-func profiles(side: int):
-    var roster = preload("res://data/units/roster.gd")
-    return [roster.profile("突击" if side == 0 else "守卫",2,4,2.15,.53),
-        roster.profile("侦察" if side == 0 else "巡逻",1,3,2.75,.65,1.5,"scout")]
-
-func spawn(side: int, index: int) -> Vector3:
-    return Vector3(30 if side else -30,0,(index-5)*1.45)
-
-
 func label_point(zone: int, point: Vector3) -> Vector3:
     if zone in [0,10]: point.z = -11.0
+    if zone in [3,6,9]: point.z += 4.0
     return point

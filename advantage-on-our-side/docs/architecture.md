@@ -1,24 +1,29 @@
 # AOOS · 项目架构
 
-[游戏设计](game-design.md) · [阶段与验收](roadmap.md)
+[游戏设计](game_design.md) · [阶段与验收](roadmap.md)
 
-## 依赖与生命周期
+## 从 PJ90T 到 AOOS
 
-按功能组织 Godot 4.6 场景、脚本、资源和测试。以下为目标架构，路径以已落地模块为先。优先延用现有场景引用，避免仅为调整目录而迁移资源。
+沿用 PJ90T 的游戏根节点、运行时管理器、独立输入和 UI 场景。AOOS 的地图可以独立启动，所以将 Runtime、InputHandler、UI 和相机放进[行动基场景](../prefabs/system/operation.tscn)。每张地图继承同一棵节点树，关卡脚本无需查找 `/root/Game`。
 
 ```text
-GameSession  ── CompanyState / Contracts / Save
-  └─ Operation  ── GameClock / Mission / BattleEvents
-       ├─ Battlefield ── Regions / Navigation / Cover / Intel / Factions
-       ├─ Deployment ── SquadManager / UnitRegistry
-       ├─ 玩家或敌方指挥 → OrderManager → SquadOrder
-       │                              ↓
-       │                SquadBrain + Blackboard → 成员意图
-       │                              ↓
-       └─ 战场实体 ← 移动 / 感知 / 武器 / 伤害 / 技能 → 观察与事件
+game.tscn · Game
+└─ Scene
+   └─ Operation · 工业园区或五区行动
+      ├─ Runtime       组装战场、编制、命令、任务与敌方决策
+      ├─ InputHandler  接收暂停、倍率和门控快捷键
+      ├─ UI            展示行动状态，保存选中小队和命令草稿
+      ├─ BattleCamera  管理视角与相机输入
+      └─ Arena         地面、障碍、导航、单位和弹道
 ```
 
-公司跨场景存续。行动场景组装本局依赖，管理器随场景销毁，不把战场状态注册为全局单例。成员持久 ID 对应公司档案，部署时生成 Node3D，结束时通过 MissionResult 写回一次。存档保存数据和引用 ID，不保存场景节点。静态定义逐步采用自定义 Resource，运行状态逐实例持有，避免共享资源串改血量、弹药或冷却。
+- [GameManager](../scripts/system/game_manager.gd) 从 `initial_operation` 加载首张地图。F5 重新部署时通过 `redeploy_requested` 延迟替换 Scene 中的行动，先释放旧局、恢复引擎参数，再创建新局。F6 直接重载当前地图。见[主入口测试](../tests/game_test.gd)。
+- [Operation](../battle/operation.gd) 持有 GameClock，并向输入和 UI 提供 `primary`、`select_mission`、`issue`、`cancel`、`set_speed` 和 `toggle_gate`。UI 订阅本局的 `state_changed` 和 `gate_blocked`，无需全局 EventBus。选中小队与未提交的草稿留在 UI 内。
+- [RuntimeManager](../scripts/system/runtime_manager.gd) 在部署时实例化布局，绑定地形、区域和小队，再初始化命令。只有行动运行时才由 Operation 调用 `step`。管理器之间显式传递依赖，纯逻辑沿用 RefCounted。每局使用独立的单位列表、情报、物资、命令历史和导航数据。
+- [OperationConfig](../scripts/resources/operation_config.gd) 和 [SquadProfile](../scripts/resources/squad_profile.gd) 是检查器可编辑的静态配置。运行时仅读取。药包、伤亡、冷却和命令状态随实例销毁。
+- `scripts/characters` 放单位继承树及感知、路径组件，`scripts/weapons` 放武器行为，`scripts/combat` 与 `scripts/environment` 供行动及演示共用。可实例化对象与配套网格位于 `prefabs`，界面场景位于 `ui`。策略规则位于 `strategy`，时钟位于 `core/time`，地图专属内容位于 `maps`。
+
+公司、合同、存档与 MissionResult 写回仍属于后续规划。将来可由 Game 持有跨局数据，只保存数据和引用 ID。
 
 | 名称 | 生命周期与含义 |
 | --- | --- |
@@ -40,7 +45,7 @@ GameSession  ── CompanyState / Contracts / Save
 | [SquadManager](../strategy/deployment/squad_manager.gd) | 生成编制，维护存活列表，为指定小队分配局部落点 |
 | [TaskManager](../strategy/tactics/task_manager.gd) | 暂时处理侦察、支援、采集和医疗。消耗记录归小队或区域，不能用换单重置 |
 | [MissionManager](../strategy/mission_manager.gd) | 暂保留原型三种任务及整点判定，结算与暂停解耦 |
-| [CommandPanel](../ui/planning/command_panel.gd) | 展示时钟、命令和结果，通过 Operation 提交意图。暂停时继续响应 |
+| [CommandPanel](../scripts/ui/command_panel.gd) | 展示时钟、命令和结果，通过 Operation 提交意图。暂停时继续响应 |
 
 部署和暂停可编辑命令，恢复时只执行发生变化的队伍。已结束的命令保留最终状态，非法输入不撤销原命令。取消需要释放旧路径和掩体占用。战术暂停冻结物理、弹道、动画、AI 和任务时钟，不能借暂停重新部署、刷新情报或领取物资。倍率只在一个位置换算，保持物理步长，场景退出恢复引擎参数。
 
@@ -67,20 +72,20 @@ GameSession  ── CompanyState / Contracts / Save
 
 ### 新建战场
 
-参考 [工业园区场景](../maps/industrial_park/industrial_park.tscn) 和 [布局](../maps/industrial_park/layout.gd)。在 Operation 派生场景提供 Arena、地面碰撞、Battlefield、Cover、Navigation 和相机。Battlefield 暴露局部 XZ 的 bounds、inside、constrain。派生控制器重写 profiles(side) 和 spawn(side,index)，无需改动小队调度器。
+参考 [工业园区场景](../maps/industrial_park/industrial_park.tscn) 和 [布局](../maps/industrial_park/layout.gd)。继承行动基场景，提供 Arena、地面碰撞、Arena/Battlefield、Arena/Cover 和按需加入的 Arena/Navigation。Battlefield 暴露局部 XZ 的 bounds、inside、constrain。为地图单独保存[行动配置](../data/operations/industrial_park.tres)，将其赋给根节点 config。配置的 layout 指向布局脚本。双方各自的 DEPLOYMENT 按 profiles 顺序提供集结点，每侧点数必须等于各组 groups 之和。
 
 - 布局实现 NAMES、CENTERS、polygons、LINKS、OBJECTIVE、HOME、RECON 和 SUPPLY。连接定义为两个区域 ID、通道 X、Z 和可选门 ID。地面移动先由 RegionManager.region_path 检查连通性，具体通行点由实际几何和最短路径确定。链接元数据与物理墙体必须配套维护。区域控制按有效地面单位独占累计，初始部署直接归属，空置、争夺或换方重置。
-- [通用障碍](../battle/battlefield/obstacle.gd) 采用地面原点、局部尺寸和类型。墙、护栏、货柜、设备、门共用碰撞层 1 和 20。footprint 返回含 0.36 米余量的半尺寸，cover_points 提供原点、探身点、朝向和高低类型。CoverTactics 校验有效性、预订、释放和执行姿态，旧车辆由适配逻辑保留。区域轮廓仅绘制，不参与碰撞。
-- [地面导航](../battle/battlefield/ground_navigation.gd) 在单层轴对齐地图上按障碍外沿切分可走矩形，生成 NavigationRegion3D。独立导航地图隔离合并精度。路径需验证末端与每段通行性，拒绝孤岛部分路径。旋转障碍、未同步网格或暂停改令使用基于同一占地数据的 AStar3D 拐角可见图。建议直接编辑 size，保持节点单位缩放。
-- set_gate 同步连接、门碰撞和可见性，重建掩体与导航并递增版本。[PathFollower](../units/path_follower.gd) 在版本变化后重算路径。全部入口关闭时保留原单为 BLOCKED，重开后用同一命令 ID 重派。撤销和替换仍可用。动态门针对测试规模，切换会释放全图掩体预订，成员随后重新评估。
+- [通用障碍](../scripts/environment/obstacle.gd) 采用地面原点、局部尺寸和类型。墙、护栏、货柜、设备、门共用碰撞层 1 和 20。footprint 返回含 0.36 米余量的半尺寸，cover_points 提供原点、探身点、朝向和高低类型。CoverTactics 校验有效性、预订、释放和执行姿态，旧车辆由适配逻辑保留。区域轮廓仅绘制，不参与碰撞。
+- [地面导航](../scripts/environment/ground_navigation.gd) 在单层轴对齐地图上按障碍外沿切分可走矩形，生成 NavigationRegion3D。独立导航地图隔离合并精度。路径需验证末端与每段通行性，拒绝孤岛部分路径。旋转障碍、未同步网格或暂停改令使用基于同一占地数据的 AStar3D 拐角可见图。建议直接编辑 size，保持节点单位缩放。
+- set_gate 同步连接、门碰撞和可见性，重建掩体与导航并递增版本。[PathFollower](../scripts/characters/components/path_follower.gd) 在版本变化后重算路径。全部入口关闭时保留原单为 BLOCKED，重开后用同一命令 ID 重派。撤销和替换仍可用。动态门针对测试规模，切换会释放全图掩体预订，成员随后重新评估。
 - 当前范围限于单层地面加固定高度飞行。未做任意地形烘焙、多层连接、不同机体通行宽度及复杂空中避障。
 
 ### 新增战斗单位
 
-1. [TacticalUnit](../units/tactical_unit.gd) 处理伤害、感知、命令和开火时序。基类创建受击 Area3D，派生类调用 super() 并绑定形状。感知、路径跟随和武器分别由 sensor、movement 和 weapon 承担。
-2. 同骨架人员继承 [InfantryUnit](../units/infantry/infantry_unit.gd)，先绑定 mounted_weapon、muzzle，再调用 super()。可覆盖 muzzle_pose。步枪兵仅负责场景绑定，共用骨骼命中、动作、[掩体姿态](../units/infantry/cover_pose.gd) 和布娃娃。当前骨骼命名、动画和丢枪碰撞仍按现有步枪兵比例。
-3. 无骨骼单位继承 [MachineUnit](../units/machines/machine_unit.gd)。在 super() 前配置 body_size、aim_height、eye_height、barrel_length、elevation 和 can_capture。地面机械走地面路径，飞行单位设置正高度，机体网格与命中区上移，根节点保持地面投影。医疗只处理 organic 单位，机械默认不会使用步兵掩体。直升机为已接入示例。
-4. 在编制 factory 中按阵营返回实例，飞行编队同步设置 air。当前以同类编组为主。[基类测试](../tests/unit_bases_test.gd) 使用无模型的机械狗与无人机参数验证移动、射击、受击及占领限制。
+1. [TacticalUnit](../scripts/characters/tactical_unit.gd) 处理伤害、感知、命令和开火时序。基类创建受击 Area3D，派生类调用 super() 并绑定形状。感知、路径跟随和武器分别由 sensor、movement 和 weapon 承担。
+2. 同骨架人员继承 [InfantryUnit](../scripts/characters/infantry/infantry_unit.gd)，先绑定 mounted_weapon、muzzle，再调用 super()。可覆盖 muzzle_pose。步枪兵仅负责场景绑定，共用骨骼命中、动作、[掩体姿态](../scripts/characters/infantry/cover_pose.gd) 和布娃娃。当前骨骼命名、动画和丢枪碰撞仍按现有步枪兵比例。
+3. 无骨骼单位继承 [MachineUnit](../scripts/characters/machines/machine_unit.gd)。在 super() 前配置 body_size、aim_height、eye_height、barrel_length、elevation 和 can_capture。地面机械走地面路径，飞行单位设置正高度，机体网格与命中区上移，根节点保持地面投影。医疗只处理 organic 单位，机械默认不会使用步兵掩体。直升机为已接入示例。
+4. 在 SquadProfile 指定 unit_scene，需要区分阵营外观时再填 enemy_scene，飞行编队同步设置 air。当前以同类编组为主。[基类测试](../tests/unit_bases_test.gd) 使用无模型的机械狗与无人机参数验证移动、射击、受击及占领限制。
 
 ## 演进边界
 

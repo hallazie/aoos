@@ -1,6 +1,7 @@
 extends SceneTree
+## 生成两厢车的车身和车轮网格并组装场景，运行时会覆盖对应资源。
 
-const DIR="res://vehicles/hatchback/"
+const DIR="res://prefabs/vehicles/hatchback/"
 const RED="cf2728"
 const BRIGHT="f44334"
 const BLACK="24232c"
@@ -142,7 +143,7 @@ func shell():
 func _initialize():
 	var root=Node3D.new()
 	root.name="Hatchback"
-	root.set_script(load(DIR+"hatchback.gd"))
+	root.set_script(load("res://scripts/vehicles/hatchback/hatchback.gd"))
 	var body=MeshInstance3D.new()
 	body.name="Body"
 	body.mesh=shell()
