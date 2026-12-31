@@ -81,12 +81,36 @@ func find_slot(u,enemy):
         if cost>=nearest: continue
         best=slot
         nearest=cost
-    if best!=null:
-        best.user=u
-        best.phase="approach"
-        best.wait=0.
-        best.hold_remaining=0.
-        assignments[u]=best
+    return reserve(u,best) if best!=null else null
+
+func reserve(u,slot: Dictionary) -> Dictionary:
+    assert(slot.user==null and not assignments.has(u))
+    slot.user=u
+    slot.phase="approach"
+    slot.wait=0.
+    slot.hold_remaining=0.
+    assignments[u]=slot
+    return slot
+
+# 直达掩位才能交给 step 移动；探身点要能观察到目标，推进组还要缩短敌我距离。
+func overwatch_slot(u,enemy,advance: bool):
+    var best = null
+    var score := INF
+    var current: float = u.position.distance_to(enemy.position)
+    var limit := 7.0 if advance else 4.0
+    for slot in slots:
+        if slot.user!=null: continue
+        var travel: float = u.position.distance_to(slot.origin)
+        if travel>limit: continue
+        var distance: float = slot.origin.distance_to(enemy.position)
+        if advance and distance>current-1.: continue
+        if not walkable(u.position,slot.origin) or not usable(u,slot,enemy): continue
+        if not u.clear_shot(slot.peek+Vector3.UP*u.eye_height,enemy.get_aim_point()): continue
+        var cost := travel + (distance-current)*(.65 if advance else .15)
+        if u.can_attack_from(slot.peek,enemy): cost -= 3.
+        if cost < score:
+            best = slot
+            score = cost
     return best
 
 func step(u,slot,dt: float,can_fire: bool,speed: float) -> Vector3:

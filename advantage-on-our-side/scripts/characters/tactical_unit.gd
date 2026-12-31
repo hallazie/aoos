@@ -36,6 +36,8 @@ var aim_offset := 0.0
 @export var can_capture := true
 @export var organic := false
 @export var elevation := 0.0
+@export var bounding_overwatch := false
+var squad
 var detection_multiplier := 1.0
 var destination := Vector3.INF
 var disengaging := false
@@ -108,7 +110,7 @@ var _cover
 var _speed:=2.15
 var _interval:=.53
 var sight_range: float:
-    get: return attack_range*1.5*detection_multiplier
+    get: return attack_range*(2.0 if squad and bounding_overwatch else 1.5)*detection_multiplier
 var _cooldown:=0.
 var movement = preload("res://scripts/characters/components/path_follower.gd").new()
 var path_blocked: bool:
@@ -139,6 +141,11 @@ func release_cover():
     _slot = null
     cover_state = "open"
     take_cover(false, 0.0)
+
+func occupy_cover(slot: Dictionary):
+    release_cover()
+    _slot = _cover.reserve(self,slot)
+    cover_state = "approach"
 
 func apply_intent(next: Intent):
     # Keep navigation, cooldowns and cover reservations across identical ticks.
@@ -243,13 +250,17 @@ func _physics_process(dt: float):
     var may_fire=not _slot or _slot.phase in ["approach","fire"]
     var raised=visible and (may_fire or _slot.phase=="expose")
     var direction: Vector3=motion if not motion.is_zero_approx() else facing
+    # 掩护组面对已发现的威胁，开火仍独立校验本人的射程和射界。
+    var watching: bool = intent and intent.role==Intent.Role.COVER and is_instance_valid(intent.focus) and not intent.focus.dead
+    if watching and not visible:
+        direction = _parent_frame().basis * (intent.watch_point-position)
     if target and (raised or _slot):
         direction=target.get_aim_point()-(global_position+Vector3.UP*(elevation+aim_height-.04))
         if raised:
             # Compensate for the rifle's shoulder offset at the target plane.
             direction-=direction.cross(Vector3.UP).normalized()*aim_offset
         else: direction.y=0.
-    set_motion(motion,direction,raised)
+    set_motion(motion,direction,raised or (watching and not _slot))
     if not visible or not may_fire:
         _pending=false
     elif _cooldown<=0. and crouch<.01:

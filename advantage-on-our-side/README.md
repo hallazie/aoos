@@ -8,6 +8,18 @@ Godot 4.6。按 F5 从 [game.tscn](game.tscn) 进入 [工业园区](maps/industr
 
 工程内的文件和目录统一使用小写 `snake_case`，例如 `scripts/system/game_manager.gd` 和 `maps/industrial_park/`。资源路径的大小写必须与磁盘一致。保留 `README.md`、`AGENTS.md` 和工具要求的特殊文件名。场景节点与 GDScript 类型继续使用 `PascalCase`。
 
+## 仓储区清剿测试
+
+打开 [demos/sweep.tscn](demos/sweep.tscn) 按 F6。场景只有一个 Sweep 根节点，运行时组装 54 × 46 米的仓储区。建筑和帐篷作为障碍，战斗在街巷和空地进行。按空格或点击“开始行动”，我方 6 名 SWAT（每人 200 HP）从西南角自动搜索，敌方 6 名 SWAT（每人 50 HP）分散驻守。小队按视线发现敌人，接敌后追击，失去接触后检查最后发现位置并恢复搜索。任一方全灭即结算。
+
+清剿时，全队共享最近 30 秒模拟时间内的搜索记录。队员沿途 8 米内可直达的搜索点计入本轮覆盖范围，隔墙的点仍需搜索。选择下一站时，小队优先走重复路段少的路线，旧记录的影响逐渐减弱。追击敌人、检查最后发现位置或通过必经通道时仍可折返。
+
+黄色折角标记我方队长，血条左边的黄色短条标记掩护组。队长按照部署名册顺序由首位存活成员担任。搜索时同伴在队长两侧靠后跟随，穿过狭窄通道时收拢，落后超过 6 米时队长会等候。
+
+编队 SWAT 的基础观察距离为射程的两倍（默认 20 米，射程 10 米），再叠加编制和侦察倍率。接敌后，掩护组优先在 4 米内找掩体，推进组优先选择 7 米内更靠近敌人的空闲掩位。缺少合适掩位时沿可走路线最多推进 4 米。到位的成员转为掩护，当前一组全部到位后其余成员才出发。掩护时面向已知威胁，个人射程和射界允许时才会开火。清剿过程中失去接触后前往最后发现位置，再恢复搜索。
+
+空格暂停或继续，数字键 1、2、4 调整速度。滚轮缩放，中键旋转，右键平移，Home 恢复全景。结算后点击“重新部署”重开。此场景不改变 F5 入口。
+
 ## 工业园区测试
 
 72 × 42 米单层地图，双方各 11 人。我方两支四人突击队和一支三人侦察队分组集结在西入口，成员随机散开并播放待机动作。敌方两支守卫队分别驻扎在装配间和装卸区，巡逻队驻扎在设备区。仓库和控制室共墙无门。控制室可经中庭正门 G 或装配间侧门 H 到达。墙、货柜和关闭的门阻挡地面通行、视线和射击，逻辑区域边界不阻断射击。
@@ -48,13 +60,13 @@ Godot 4.6。按 F5 从 [game.tscn](game.tscn) 进入 [工业园区](maps/industr
 ### 如何观察小队决策
 
 - 选中小队后，右下方依次显示命令和倾向、战术状态和原因、接触数与伤员数、幸存成员的当前职责。接触数取本队实时观察的并集，与地区侦察统计分开。
-- 「谨慎」近距离接敌时最多先掩护 4 秒。「标准」在近敌多于存活成员或出现重伤时最多先掩护 2 秒。两者均可轮换掩护与推进。「激进」持续推进，到位后仍可利用掩体。前往、撤退、集结按各自移动规则执行。
+- 「谨慎」近距离接敌时最多先掩护 4 秒。「标准」在近敌多于存活成员或出现重伤时最多先掩护 2 秒。两者均可轮换掩护与推进。「激进」跳过求援等待。SWAT 在夺取、侦察途中发现射程外的敌人时会分组交替推进。「前往」只对目的地途中的威胁交替接近，进入射程后继续前往指定位置。前往、撤退、集结按各自移动规则执行。
 - 卡片出现「！」时选中查看求援地区和原因。选择另一队，向该地区下达「支援」。接单时优先靠近当地请求位置。火力支援到达可解除等待，重伤需要医疗队处理。支援队不会擅自跨区跟随。
 - 行进中的地面小队过度分散时会短暂收拢，随后继续原命令。手动「集结」会替换原命令。「撤退」在执行时立即释放掩体和目标，优先脱离。
 
 ## 单兵演示
 
-原单兵演示可打开 demos/rifleman_demo.tscn 并按 F6 运行。单兵自动演示每 10 秒循环一次，先持枪待机，再绕圈移动并独立转向射击。
+SWAT 单兵演示可打开 demos/rifleman_demo.tscn 并按 F6 运行。单兵自动演示每 10 秒循环一次，先低持枪待机 2 秒，再抵肩小跑两圈。第一圈朝移动方向瞄准，第二圈独立转向射击。
 
 按 Tab 切换手动与自动，WASD 移动，鼠标指向地面决定朝向，按住左键连续开火，空格单发，滚轮缩放。
 
@@ -131,7 +143,9 @@ Frontline 通过 configure_battle 提供单位列表和地形。步枪兵在目�
 
 ## 步枪兵接入
 
-实例化 prefabs/characters/infantry/rifleman/rifleman.tscn，脚底为原点，Y 向上，本地 -Z 向前。每帧由外部更新位置并传入世界速度和瞄准向量。未下达命令时角色不会自行移动。调用 configure_battle 后可用 move_to 或 attack_target 启用自主行动。
+工业园区、五区行动、前线交战和单兵演示使用 [SWAT](prefabs/characters/infantry/swat/swat.tscn)，敌方使用同目录的 swat_red.tscn。原步枪兵资源仍可独立运行。SWAT 的 [Blender 源文件](../art/swat/swat.blend) 包含 18 根骨骼和 6 个动作，swat.glb 是无武器的静态 T 姿参考。Godot 场景使用独立的网格和动画资源，修改 Blender 文件不会自动覆盖游戏资源。
+
+实例化 prefabs/characters/infantry/swat/swat.tscn，脚底为原点，Y 向上，本地 -Z 向前。每帧由外部更新位置并传入世界速度和瞄准向量。未下达命令时角色不会自行移动。调用 configure_battle 后可用 move_to 或 attack_target 启用自主行动。
 
 ```gdscript
 soldier.global_position = world_position
@@ -140,17 +154,20 @@ if fire_requested:
     soldier.shoot()
 ```
 
-第三参数为是否举枪，传 false 进入低持枪。方向为零时保持朝向。水平可转 360°，俯仰限制在 ±0.8 弧度。枪口偏离角色中心，近距离目标可逐帧刷新方向。shoot() 在举枪过渡后触发 fired(muzzle: Transform3D)，局部 -Z 为射线方向。后坐持续 0.18 秒，期间最多缓存一次开火请求。单兵演示额外提供枪口闪光。
+第三参数控制主动举枪。SWAT 开启了 shoulder_on_move，即使传 false，移动时也会抵肩瞄准，停步后恢复低持枪。举枪本身不会触发开火。方向为零时保持朝向。水平可转 360°，俯仰限制在 ±0.8 弧度。枪口偏离角色中心，近距离目标可逐帧刷新方向。shoot() 在举枪过渡后触发 fired(muzzle: Transform3D)，局部 -Z 为射线方向。后坐持续 0.18 秒，期间最多缓存一次开火请求。单兵演示额外提供枪口闪光。
 
-Skeleton3D 使用分段刚性蒙皮。Locomotion 播放 Stand、Run 或 Backpedal，Stance 独立播放 Idle 或 Aim，Action 用 Shoot 驱动 Recoil。控制脚本抵消髋部转向对脊柱的影响，AimPivot 控制俯仰。侧移由腿部朝移动方向踏步实现。更换枪械时保留 Grip/Rifle/Muzzle 层级，若握距不同需调整生成脚本中的手部位置和手臂解算。
+SWAT 的肘和膝使用相邻骨骼混合权重。Locomotion 播放 Stand、Run 或 Backpedal，Stance 独立播放 Idle 或 Aim，Action 用 Shoot 驱动 Recoil。控制脚本抵消髋部转向对脊柱的影响，AimPivot 控制俯仰。侧移由腿部朝移动方向踏步实现。更换枪械时保留 Grip/Rifle/Muzzle 层级，若握距不同需调整生成脚本中的手部位置和手臂解算。
 
 ## 重建和检查
 
-已保存的场景可直接使用。在项目根目录使用 Godot 4.6 可执行文件运行以下命令。汽车生成器会覆盖 hatchback.tscn 和车身、轮胎网格。士兵生成器会覆盖基础士兵与步枪 tscn 和两色士兵、步枪的 res 文件，手改这些文件前请备份。
+已保存的场景可直接使用。在项目根目录使用 Godot 4.6 可执行文件运行以下命令。汽车的 Blender 源文件在仓库根目录的 `art/hatchback/hatchback.blend`。编辑 Body 和共用的 Wheel 网格时保留物体原点及名称，使用材质的视图显示颜色。下方两条汽车导出命令会依次生成中间 JSON 并覆盖 body.res 和 wheel.res。旧版 `tools/build_hatchback.gd` 会覆盖场景和网格并恢复旧造型。士兵生成器会覆盖基础士兵与步枪 tscn 和两色士兵、步枪的 res 文件，手改这些文件前请备份。
 
 ```sh
 godot --headless --script tools/build_rifleman.gd
-godot --headless --script tools/build_hatchback.gd
+blender -b ../art/hatchback/hatchback.blend --python-exit-code 1 -P ../art/hatchback/export_mesh.py
+godot --headless --script ../art/hatchback/import_mesh.gd
+godot --headless --fixed-fps 60 --quit-after 11000 --script tests/sweep_test.gd
+godot --headless --fixed-fps 60 --quit-after 850 --script tests/swat_overwatch_test.gd
 godot --headless --fixed-fps 60 --quit-after 120 --script tests/game_test.gd
 godot --headless --fixed-fps 60 --quit-after 2450 --script tests/industrial_park_test.gd
 godot --headless --fixed-fps 60 --quit-after 300 --script tests/unit_bases_test.gd
@@ -160,11 +177,15 @@ godot --headless --fixed-fps 60 --quit-after 165 --script tests/battle_camera_te
 godot --headless --fixed-fps 60 --quit-after 650 --script tests/layout_test.gd
 godot --headless --fixed-fps 60 --quit-after 2000 --script tests/cover_hold_test.gd
 godot --headless --fixed-fps 60 --quit-after 1300 --script tests/cover_test.gd
+godot --headless --fixed-fps 60 --quit-after 180 --script tests/rifleman_test.gd -- --swat
+godot --headless --fixed-fps 60 --quit-after 550 --script tests/ragdoll_test.gd -- --swat
 godot --headless --quit-after 180 --script tests/rifleman_test.gd
 godot --headless --fixed-fps 60 --quit-after 3700 --script tests/attack_target_test.gd
 godot --headless --fixed-fps 60 --quit-after 1210 --script tests/frontline_test.gd
 godot --headless --fixed-fps 60 --quit-after 550 --script tests/ragdoll_test.gd
 godot --rendering-method gl_compatibility --resolution 760x720 --script tools/preview.gd
 ```
+
+SWAT 的 Run 和 Backpedal 每个循环分别行进 1.50 米和 1.20 米。播放速度按实际移动速度和动画的 stride 元数据计算。修改步态后可执行 `godot --headless --script tools/bake_swat_jog.gd`，将这两个循环重新写入 swat.tscn。此命令不修改 Blender 源文件。
 
 单兵测试成功时输出 Passed 64，交战测试成功时输出 PASS 20s。预览图生成于 .godot/preview.png 和 .godot/aim.png。

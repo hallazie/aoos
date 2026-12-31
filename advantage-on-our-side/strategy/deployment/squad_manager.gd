@@ -23,6 +23,7 @@ func deploy(arena, terrain, profiles: Array[Squad.Profile]):
                 for k in spec.size:
                     var u = spec.create_unit(side)
                     var heading: float = angle + TAU*k/spec.size + randf_range(-.22,.22)
+                    u.squad = squad
                     u.position = _member_position(center,heading,spec.air,terrain)
                     u.rotation.y = (PI*.5 if side else -PI*.5) + randf_range(-.85,.85)
                     u.facing = arena.global_basis * -u.basis.z

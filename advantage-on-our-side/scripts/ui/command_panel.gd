@@ -79,7 +79,7 @@ func setup(operation, view):
         label.add_theme_font_size_override("font_size",14)
     report.modulate = COLORS[2]
     roles.modulate = COLORS[3]
-    for item in Order.TASKS: task.add_item(item)
+    for item in Order.TASKS.slice(0,Order.Task.SWEEP): task.add_item(item)
     for item in game.board.map.NAMES: zone.add_item(item)
     for item in Order.STANCES: stance.add_item(item)
     stance.tooltip_text = "谨慎时遇敌先掩护，标准时根据压力轮换，激进时持续推进"
@@ -253,7 +253,7 @@ func refresh():
         elif info.supported: report.text += " · 支援已到"
         var actions := PackedStringArray()
         for u in squad.survivors():
-            if u.intent: actions.append(Intent.LABELS[u.intent.role])
+            if u.intent: actions.append(("队长·" if u==squad.leader and u.bounding_overwatch else "")+Intent.LABELS[u.intent.role])
         roles.text = "接触 %d   伤员 %d   %s" % [info.contacts.size(),info.wounded.size()," / ".join(actions)]
     if _draft: roles.text = "待下令 · 点击地区可直接提交"
     report.tooltip_text = report.text
@@ -261,7 +261,7 @@ func refresh():
     zone.disabled = task.disabled
     send.disabled = task.disabled
     cancel.disabled = task.disabled or not order.active()
-    for n in Order.TASKS.size(): task.set_item_disabled(n,not squad.allows(n))
+    for n in task.item_count: task.set_item_disabled(n,not squad.allows(n))
     for i in tags.size():
         var owner = board.owners[i]
         var tag = tags[i]

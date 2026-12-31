@@ -40,6 +40,9 @@ func check():
     assert(original.stance == Stance.CAUTIOUS)
     assert(not op.issue(0,Task.ASSAULT,2,99) and a.order == original)
     op.primary()
+    # 开局时敌方规划器会重新下令。隔离非测试小队，避免其走入扩大后的观察范围。
+    for index in range(11,squads.size()): op.orders.cancel(1,index)
+    op.orders.commit()
     var slot = a.members[0].destination
     await frames(35)
     assert(brain.state == State.WAITING and brain.memory.contacts.size() == 3)

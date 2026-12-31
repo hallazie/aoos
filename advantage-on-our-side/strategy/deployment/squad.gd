@@ -8,6 +8,12 @@ var title: String
 var team: int
 var profile: Profile
 var members := []
+# 名册保留阵亡者，顺位始终以最初部署次序为准。
+var leader:
+    get:
+        for member in members:
+            if is_instance_valid(member) and not member.dead: return member
+        return null
 var order: Order
 var kits := 3
 var cooldown := 0.0
@@ -22,4 +28,5 @@ func survivors() -> Array:
     return members.filter(func(u): return not u.dead)
 
 func allows(kind: int) -> bool:
+    if kind == Order.Task.SWEEP: return brain.has_method("search")
     return kind >= 0 and kind < Order.TASKS.size() and not (profile.air and kind == Order.Task.GATHER)

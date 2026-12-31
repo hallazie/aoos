@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://prefabs/characters/infantry/swat/swat.tscn" id="1"]
+[ext_resource type="ArrayMesh" path="res://prefabs/characters/infantry/swat/swat_red.res" id="2"]
+
+[node name="RedSWAT" instance=ExtResource("1")]
+team = 1
+
+[node name="Soldier" parent="Skeleton3D" index="0"]
+mesh = ExtResource("2")
+

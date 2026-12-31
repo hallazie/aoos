@@ -30,16 +30,27 @@ static func volume(size: Vector3) -> CollisionShape3D:
 	node.shape = box
 	return node
 
+static func _part_spec(skeleton: Skeleton3D, part: String) -> Array:
+	var boxes: Dictionary = skeleton.get_meta("hit_boxes", {})
+	if not boxes.has(part):
+		return PARTS[part]
+	var spec: Array = PARTS[part].duplicate()
+	spec[2] = boxes[part][0]
+	spec[3] = boxes[part][1]
+	return spec
+
 static func add_hit_zones(area: Area3D, skeleton: Skeleton3D):
 	for part in PARTS:
-		var zone := volume(PARTS[part][3])
+		var spec := _part_spec(skeleton,part)
+		var zone := volume(spec[3])
+		zone.set_meta("center",spec[2])
 		zone.name = part
 		zone.set_meta("bone",skeleton.find_bone(part))
 		area.add_child(zone)
 
 static func pose_zones(area: Area3D, skeleton: Skeleton3D):
 	for zone in area.get_children():
-		zone.transform = skeleton.get_bone_global_pose(zone.get_meta("bone")).translated_local(PARTS[String(zone.name)][2])
+		zone.transform = skeleton.get_bone_global_pose(zone.get_meta("bone")).translated_local(zone.get_meta("center"))
 
 func _body(label: String, frame: Transform3D, size: Vector3, weight: float, motion: Vector3) -> RigidBody3D:
 	var body := RigidBody3D.new()
@@ -64,7 +75,7 @@ func start(skeleton: Skeleton3D, gun: Node3D, motion: Vector3):
 	rig = skeleton
 	# Create all bodies in the current animated pose before moving any bones.
 	for part in PARTS:
-		var spec: Array = PARTS[part]
+		var spec := _part_spec(rig,part)
 		var id := rig.find_bone(part)
 		var pivot := rig.global_transform * rig.get_bone_global_pose(id)
 		var body := _body(part,pivot.translated_local(spec[2]),spec[3],spec[1],motion)
@@ -82,10 +93,14 @@ func start(skeleton: Skeleton3D, gun: Node3D, motion: Vector3):
 		links[hand] = wrist
 		offsets[hand] = wrist.global_transform.affine_inverse()*rig.global_transform*rig.get_bone_global_pose(hand)
 		var boot := volume(Vector3(.18,.14,.26))
-		boot.position = Vector3(0,-.145,-.047)
+		var ankle := rig.get_bone_rest(rig.find_bone("Foot"+suffix)).origin.y
+		var shin_center: Vector3 = _part_spec(rig,"Shin"+suffix)[2]
+		boot.position = Vector3(0,ankle-shin_center.y-.024,-.047)
 		bodies["Shin"+suffix].add_child(boot)
 	var gun_frame := rig.global_transform * rig.get_bone_global_pose(rig.find_bone("WeaponSocket")) * gun.transform
-	dropped_gun = _body("DroppedRifle",gun_frame.translated_local(Vector3(0,.046,-.34)),Vector3(.127,.265,1.32),3.,motion)
+	var center: Vector3 = gun.get_meta("drop_center",Vector3(0,.046,-.34))
+	var size: Vector3 = gun.get_meta("drop_size",Vector3(.127,.265,1.32))
+	dropped_gun = _body("DroppedRifle",gun_frame.translated_local(center),size,3.,motion)
 	for body in bodies.values():
 		dropped_gun.add_collision_exception_with(body)
 	gun.reparent(dropped_gun,false)

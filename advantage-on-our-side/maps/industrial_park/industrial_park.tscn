@@ -1,312 +1,305 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://btxlbi30lsuyj"]
 
-[ext_resource type="Resource" path="res://data/operations/industrial_park.tres" id="config"]
+[ext_resource type="Script" uid="uid://odcyhvse4npy" path="res://maps/industrial_park/yard.gd" id="2"]
+[ext_resource type="Script" uid="uid://bvqlfmi4yd267" path="res://scripts/environment/obstacle.gd" id="3"]
+[ext_resource type="PackedScene" path="res://prefabs/vehicles/hatchback/hatchback.tscn" id="6_thuhv"]
+[ext_resource type="Script" uid="uid://deudoam0a6lys" path="res://scripts/environment/navigation_region.gd" id="7"]
 [ext_resource type="PackedScene" path="res://prefabs/system/operation.tscn" id="base"]
-[ext_resource type="Script" path="res://maps/industrial_park/yard.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/environment/obstacle.gd" id="3"]
-
-[ext_resource type="Script" path="res://scripts/environment/navigation_region.gd" id="7"]
-
-[sub_resource type="WorldBoundaryShape3D" id="Floor"]
+[ext_resource type="Resource" uid="uid://deqw02qwps0u" path="res://data/operations/industrial_park.tres" id="config"]
 
 [sub_resource type="Environment" id="Sky"]
 background_mode = 1
-background_color = Color(0.055,0.09,0.12,1)
+background_color = Color(0.055, 0.09, 0.12, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.92,0.96,1,1)
+ambient_light_color = Color(0.92, 0.96, 1, 1)
 ambient_light_energy = 0.65
 
-[node name="Operation" instance=ExtResource("base")]
+[sub_resource type="WorldBoundaryShape3D" id="Floor"]
+
+[node name="Operation" unique_id=774838394 instance=ExtResource("base")]
 config = ExtResource("config")
 
 [node name="BattleCamera" parent="." index="3"]
 environment = SubResource("Sky")
 
-[node name="Arena" type="Node3D" parent="."]
+[node name="Arena" type="Node3D" parent="." index="5" unique_id=1179017865]
 
-[node name="Ground" type="StaticBody3D" parent="Arena"]
+[node name="Ground" type="StaticBody3D" parent="Arena" index="0" unique_id=1323527279]
 
-[node name="Floor" type="CollisionShape3D" parent="Arena/Ground"]
+[node name="Floor" type="CollisionShape3D" parent="Arena/Ground" index="0" unique_id=1725963755]
 shape = SubResource("Floor")
 
-[node name="Sun" type="DirectionalLight3D" parent="Arena"]
-rotation_degrees = Vector3(-52,-35,0)
-shadow_enabled = true
+[node name="Sun" type="DirectionalLight3D" parent="Arena" index="1" unique_id=1695978987]
+transform = Transform3D(0.81915206, 0.45198438, -0.35312894, 0, 0.6156615, 0.7880107, 0.57357645, -0.6455006, 0.5043204, 0, 0, 0)
 light_energy = 0.75
+shadow_enabled = true
 
-
-[node name="Battlefield" type="Node3D" parent="Arena"]
+[node name="Battlefield" type="Node3D" parent="Arena" index="2" unique_id=1666139840]
 script = ExtResource("2")
 
-[node name="Navigation" type="NavigationRegion3D" parent="Arena"]
+[node name="Navigation" type="NavigationRegion3D" parent="Arena" index="3" unique_id=1112076012]
 script = ExtResource("7")
 
-[node name="Cover" type="Node3D" parent="Arena"]
+[node name="Cover" type="Node3D" parent="Arena" index="4" unique_id=1856063313]
 
-[node name="Wall1" type="Node3D" parent="Arena/Cover"]
-position = Vector3(0, 0, -21)
+[node name="Wall1" type="Node3D" parent="Arena/Cover" index="0" unique_id=1052633185]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -21)
 script = ExtResource("3")
 size = Vector3(48, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall2" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-24, 0, -14)
+[node name="Wall2" type="Node3D" parent="Arena/Cover" index="1" unique_id=1935989389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall3" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-8, 0, -14)
+[node name="Wall3" type="Node3D" parent="Arena/Cover" index="2" unique_id=585949473]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall4" type="Node3D" parent="Arena/Cover"]
-position = Vector3(24, 0, -14)
+[node name="Wall4" type="Node3D" parent="Arena/Cover" index="3" unique_id=1622523516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall5" type="Node3D" parent="Arena/Cover"]
-position = Vector3(8, 0, -18.5)
+[node name="Wall5" type="Node3D" parent="Arena/Cover" index="4" unique_id=1543639673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -18.5)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 5)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall6" type="Node3D" parent="Arena/Cover"]
-position = Vector3(8, 0, -9.5)
+[node name="Wall6" type="Node3D" parent="Arena/Cover" index="5" unique_id=1912890850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -9.5)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 5)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall7" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-21, 0, -7)
+[node name="Wall7" type="Node3D" parent="Arena/Cover" index="6" unique_id=1849651476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall8" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-8, 0, -7)
+[node name="Wall8" type="Node3D" parent="Arena/Cover" index="7" unique_id=2117381047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -7)
 script = ExtResource("3")
 size = Vector3(12, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall9" type="Node3D" parent="Arena/Cover"]
-position = Vector3(8, 0, -7)
+[node name="Wall9" type="Node3D" parent="Arena/Cover" index="8" unique_id=804992008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -7)
 script = ExtResource("3")
 size = Vector3(12, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall10" type="Node3D" parent="Arena/Cover"]
-position = Vector3(21, 0, -7)
+[node name="Wall10" type="Node3D" parent="Arena/Cover" index="9" unique_id=239795016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, -7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="MainGate" type="Node3D" parent="Arena/Cover"]
-position = Vector3(0, 0, -7)
+[node name="MainGate" type="Node3D" parent="Arena/Cover" index="10" unique_id=204303929]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+visible = false
 script = ExtResource("3")
+kind = 3
 size = Vector3(4, 2.6, 0.45)
-kind = 3
-tint = Color(0.584313725490196, 0.270588235294118, 0.215686274509804, 1)
 gate_id = "G"
+tint = Color(0.58431375, 0.27058825, 0.21568628, 1)
 
-[node name="SideGate" type="Node3D" parent="Arena/Cover"]
-position = Vector3(8, 0, -14)
+[node name="SideGate" type="Node3D" parent="Arena/Cover" index="11" unique_id=796979087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -14)
+visible = false
 script = ExtResource("3")
-size = Vector3(0.45, 2.6, 4)
 kind = 3
-tint = Color(0.584313725490196, 0.270588235294118, 0.215686274509804, 1)
+size = Vector3(0.45, 2.6, 4)
 gate_id = "H"
+tint = Color(0.58431375, 0.27058825, 0.21568628, 1)
 
-[node name="Wall11" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-8, 0, 14)
+[node name="Wall11" type="Node3D" parent="Arena/Cover" index="12" unique_id=1137718589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall12" type="Node3D" parent="Arena/Cover"]
-position = Vector3(8, 0, 14)
+[node name="Wall12" type="Node3D" parent="Arena/Cover" index="13" unique_id=1979517922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall13" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-5, 0, 7)
+[node name="Wall13" type="Node3D" parent="Arena/Cover" index="14" unique_id=624117402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Wall14" type="Node3D" parent="Arena/Cover"]
-position = Vector3(5, 0, 7)
+[node name="Wall14" type="Node3D" parent="Arena/Cover" index="15" unique_id=436287364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-kind = 0
-tint = Color(0.611764705882353, 0.666666666666667, 0.658823529411765, 1)
+tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
 
-[node name="Freight15" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-21, 0, -15)
+[node name="Freight15" type="Node3D" parent="Arena/Cover" index="16" unique_id=914206248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -15)
 script = ExtResource("3")
-size = Vector3(2.4, 2.1, 6)
 kind = 2
-tint = Color(0.741176470588235, 0.384313725490196, 0.23921568627451, 1)
+size = Vector3(2.4, 2.1, 6)
+tint = Color(0.7411765, 0.38431373, 0.23921569, 1)
 
-[node name="Freight16" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-12, 0, -18)
+[node name="Freight16" type="Node3D" parent="Arena/Cover" index="17" unique_id=189012937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -18)
 script = ExtResource("3")
+kind = 2
 size = Vector3(5, 2.1, 2)
-kind = 2
-tint = Color(0.156862745098039, 0.403921568627451, 0.474509803921569, 1)
+tint = Color(0.15686275, 0.40392157, 0.4745098, 1)
 
-[node name="Freight17" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-18, 0, 10)
+[node name="Freight17" type="Node3D" parent="Arena/Cover" index="18" unique_id=1625632741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 10)
 script = ExtResource("3")
+kind = 2
 size = Vector3(6, 2.1, 2.4)
-kind = 2
-tint = Color(0.654901960784314, 0.572549019607843, 0.337254901960784, 1)
+tint = Color(0.654902, 0.57254905, 0.3372549, 1)
 
-[node name="Freight18" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-13, 0, 18)
+[node name="Freight18" type="Node3D" parent="Arena/Cover" index="19" unique_id=907157191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 18)
 script = ExtResource("3")
+kind = 2
 size = Vector3(6, 2.1, 2.4)
-kind = 2
-tint = Color(0.741176470588235, 0.384313725490196, 0.23921568627451, 1)
+tint = Color(0.7411765, 0.38431373, 0.23921569, 1)
 
-[node name="Freight19" type="Node3D" parent="Arena/Cover"]
-position = Vector3(12, 0, 13)
+[node name="Freight19" type="Node3D" parent="Arena/Cover" index="20" unique_id=1442839066]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 13)
 script = ExtResource("3")
+kind = 2
 size = Vector3(2.4, 2.1, 6)
-kind = 2
-tint = Color(0.156862745098039, 0.403921568627451, 0.474509803921569, 1)
+tint = Color(0.15686275, 0.40392157, 0.4745098, 1)
 
-[node name="Freight20" type="Node3D" parent="Arena/Cover"]
-position = Vector3(20, 0, -13)
+[node name="Freight20" type="Node3D" parent="Arena/Cover" index="21" unique_id=1821620632]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -13)
 script = ExtResource("3")
+kind = 2
 size = Vector3(2.4, 2.1, 6)
-kind = 2
-tint = Color(0.654901960784314, 0.572549019607843, 0.337254901960784, 1)
+tint = Color(0.654902, 0.57254905, 0.3372549, 1)
 
-[node name="Freight21" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-11, 0, 4)
+[node name="Freight21" type="Node3D" parent="Arena/Cover" index="22" unique_id=110446047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 4)
 script = ExtResource("3")
+kind = 2
 size = Vector3(4, 2.1, 1.8)
-kind = 2
-tint = Color(0.741176470588235, 0.384313725490196, 0.23921568627451, 1)
+tint = Color(0.7411765, 0.38431373, 0.23921569, 1)
 
-[node name="Freight22" type="Node3D" parent="Arena/Cover"]
-position = Vector3(12, 0, -4)
+[node name="Freight22" type="Node3D" parent="Arena/Cover" index="23" unique_id=942290739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -4)
 script = ExtResource("3")
+kind = 2
 size = Vector3(4, 2.1, 1.8)
-kind = 2
-tint = Color(0.156862745098039, 0.403921568627451, 0.474509803921569, 1)
+tint = Color(0.15686275, 0.40392157, 0.4745098, 1)
 
-[node name="Generator23" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-4, 0, 13)
+[node name="Generator23" type="Node3D" parent="Arena/Cover" index="24" unique_id=1616124391]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 13)
 script = ExtResource("3")
+kind = 4
 size = Vector3(3, 1.55, 6)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Generator24" type="Node3D" parent="Arena/Cover"]
-position = Vector3(4, 0, 13)
+[node name="Generator24" type="Node3D" parent="Arena/Cover" index="25" unique_id=1459917820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 13)
 script = ExtResource("3")
+kind = 4
 size = Vector3(3, 1.55, 6)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Generator25" type="Node3D" parent="Arena/Cover"]
-position = Vector3(19, 0, 11)
+[node name="Generator25" type="Node3D" parent="Arena/Cover" index="26" unique_id=253119477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 11)
 script = ExtResource("3")
+kind = 4
 size = Vector3(4, 1.55, 3)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Generator26" type="Node3D" parent="Arena/Cover"]
-position = Vector3(19, 0, 17)
+[node name="Generator26" type="Node3D" parent="Arena/Cover" index="27" unique_id=1180208102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 17)
 script = ExtResource("3")
+kind = 4
 size = Vector3(4, 1.55, 3)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Generator27" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-5, 0, -17)
+[node name="Generator27" type="Node3D" parent="Arena/Cover" index="28" unique_id=1469346413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -17)
 script = ExtResource("3")
+kind = 4
 size = Vector3(2, 1.55, 3)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Generator28" type="Node3D" parent="Arena/Cover"]
-position = Vector3(5, 0, -17)
+[node name="Generator28" type="Node3D" parent="Arena/Cover" index="29" unique_id=287513163]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -17)
 script = ExtResource("3")
+kind = 4
 size = Vector3(2, 1.55, 3)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Generator29" type="Node3D" parent="Arena/Cover"]
-position = Vector3(12, 0, -17)
+[node name="Generator29" type="Node3D" parent="Arena/Cover" index="30" unique_id=797687646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -17)
 script = ExtResource("3")
+kind = 4
 size = Vector3(3, 1.55, 4)
-kind = 4
-tint = Color(0.286274509803922, 0.388235294117647, 0.419607843137255, 1)
+tint = Color(0.28627452, 0.3882353, 0.41960785, 1)
 
-[node name="Barrier30" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-21, 0, 2)
+[node name="Barrier30" type="Node3D" parent="Arena/Cover" index="31" unique_id=1521991247]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, 2)
 script = ExtResource("3")
+kind = 1
 size = Vector3(0.65, 0.84, 3)
-kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
 
-[node name="Barrier31" type="Node3D" parent="Arena/Cover"]
-position = Vector3(21, 0, -2)
+[node name="Barrier31" type="Node3D" parent="Arena/Cover" index="32" unique_id=1079850626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, -2)
 script = ExtResource("3")
+kind = 1
 size = Vector3(0.65, 0.84, 3)
-kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
 
-[node name="Barrier32" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-6, 0, 1)
+[node name="Barrier32" type="Node3D" parent="Arena/Cover" index="33" unique_id=1921122344]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 1)
 script = ExtResource("3")
+kind = 1
 size = Vector3(0.7, 0.84, 3)
-kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
 
-[node name="Barrier33" type="Node3D" parent="Arena/Cover"]
-position = Vector3(6, 0, -1)
+[node name="Barrier33" type="Node3D" parent="Arena/Cover" index="34" unique_id=834790660]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -1)
 script = ExtResource("3")
+kind = 1
 size = Vector3(0.7, 0.84, 3)
-kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
 
-[node name="Barrier34" type="Node3D" parent="Arena/Cover"]
-position = Vector3(0, 0, -11)
+[node name="Barrier34" type="Node3D" parent="Arena/Cover" index="35" unique_id=582245382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11)
 script = ExtResource("3")
+kind = 1
 size = Vector3(4, 0.84, 0.65)
-kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
 
-[node name="Barrier35" type="Node3D" parent="Arena/Cover"]
-position = Vector3(14, 0, 5)
+[node name="Barrier35" type="Node3D" parent="Arena/Cover" index="36" unique_id=1052242078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 5)
 script = ExtResource("3")
-size = Vector3(4, 0.84, 0.7)
 kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+size = Vector3(4, 0.84, 0.7)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
 
-[node name="Barrier36" type="Node3D" parent="Arena/Cover"]
-position = Vector3(-15, 0, -4)
+[node name="Barrier36" type="Node3D" parent="Arena/Cover" index="37" unique_id=375717862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -4)
 script = ExtResource("3")
-size = Vector3(4, 0.84, 0.7)
 kind = 1
-tint = Color(0.603921568627451, 0.576470588235294, 0.513725490196078, 1)
+size = Vector3(4, 0.84, 0.7)
+tint = Color(0.6039216, 0.5764706, 0.5137255, 1)
+
+[node name="Hatchback" parent="." index="6" unique_id=1170543900 instance=ExtResource("6_thuhv")]
+transform = Transform3D(-0.62147605, 0, 0.78343314, 0, 1, 0, -0.78343314, 0, -0.62147605, -9.722055, 0, -3.6281285)
+
+[node name="Hatchback2" parent="." index="7" unique_id=150055908 instance=ExtResource("6_thuhv")]
+transform = Transform3D(0.17342472, 0, -0.98484707, 0, 1, 0, 0.98484707, 0, 0.17342472, 9.053368, 0, 3.6605434)

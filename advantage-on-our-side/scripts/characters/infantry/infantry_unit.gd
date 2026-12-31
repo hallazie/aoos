@@ -21,6 +21,10 @@ func muzzle_pose() -> Transform3D:
 @onready var legs: AnimationPlayer = $Locomotion
 @onready var arms: AnimationPlayer = $Stance
 @onready var action: AnimationPlayer = $Action
+@export var shoulder_on_move := false
+## 水平转速上限，单位为度/秒。零保留原步枪兵的即时瞄准。
+@export_range(0, 1080, 10) var turn_speed_degrees := 0.0
+var _jog_weight := 0.0
 var _backward := false
 var _hips_angle := 0.0
 var _aim_angle := 0.0
@@ -81,6 +85,12 @@ func apply_explosion(center: Vector3, radius: float, impulse: float, power: int 
 func _process(delta: float) -> void:
     _update_pose(delta)
 
+func _turn(current: float, target: float, delta: float) -> float:
+    # 剩余角度小于 60 度时减速，最低保持半速以跟踪移动目标。
+    var remaining := absf(angle_difference(current,target))
+    var speed := deg_to_rad(turn_speed_degrees) * clampf(remaining / deg_to_rad(60.),.5,1.)
+    return rotate_toward(current,target,speed*delta)
+
 func _update_pose(delta: float) -> void:
     if dead: return
     crouch = move_toward(crouch,_duck_target,delta*3.8)
@@ -91,27 +101,39 @@ func _update_pose(delta: float) -> void:
     var move := (inv * velocity).slide(Vector3.UP)
     var look := inv * facing
     var flat := look.slide(Vector3.UP)
-    if not flat.is_zero_approx():
-        _aim_angle = atan2(-flat.x,-flat.z)
+    var desired_yaw := _aim_angle if flat.is_zero_approx() else atan2(-flat.x,-flat.z)
+    var smooth_turn := turn_speed_degrees > 0.
+    _aim_angle = _turn(_aim_angle,desired_yaw,delta) if smooth_turn else desired_yaw
     var moving := move.length() > .025
-    var heading := _aim_angle
+    var heading := desired_yaw
     if moving:
         var dot := move.normalized().dot(flat.normalized())
         if absf(dot) > .1:
             _backward = dot < 0
         heading = atan2(-move.x,-move.z) + (PI if _backward else 0.0)
-    _hips_angle = rotate_toward(_hips_angle,heading,delta*13.)
+    _hips_angle = _turn(_hips_angle,heading,delta) if smooth_turn else rotate_toward(_hips_angle,heading,delta*13.)
     var gait := ("Backpedal" if _backward else "Run") if moving else "Stand"
     if legs.current_animation != gait:
         legs.play(gait,.13)
-    legs.speed_scale = clampf(move.length() / (.817 if _backward else 1.429),.4,2.2) if moving else 1.
-    var raised := aiming or _pending or action.is_playing()
+    if moving:
+        var clip := legs.get_animation(gait)
+        var base_speed := .817 if _backward else 1.429
+        if clip.has_meta("stride"):
+            base_speed = float(clip.get_meta("stride")) / clip.length
+        legs.speed_scale = clampf(move.length() / base_speed,.4,2.2)
+    else:
+        legs.speed_scale = 1.
+    var jogging := shoulder_on_move and moving
+    _jog_weight = move_toward(_jog_weight, float(jogging), delta*6.)
+    var raised := jogging or aiming or _pending or action.is_playing()
     var stance := "Aim" if raised else "Idle"
     if arms.current_animation != stance:
         arms.play(stance,.16)
     _aim_time = _aim_time+delta if raised else 0.
-    _pitch = rotate_toward(_pitch,clampf(asin(clampf(look.y,-1,1)),-.8,.8) if raised else 0.,delta*7.)
-    var trigger := _pending and crouch<.01 and _aim_time>=.16 and not action.is_playing()
+    var desired_pitch := clampf(asin(clampf(look.y,-1,1)),-.8,.8) if raised else 0.
+    _pitch = rotate_toward(_pitch,desired_pitch,delta*7.)
+    var aligned := absf(angle_difference(_aim_angle,desired_yaw)) < .001 and absf(_pitch-desired_pitch) < .001
+    var trigger := _pending and crouch<.01 and _aim_time>=.16 and not action.is_playing() and (not smooth_turn or aligned)
     if trigger:
         _pending = false
         action.play("Shoot")
@@ -119,9 +141,16 @@ func _update_pose(delta: float) -> void:
     arms.advance(delta)
     action.advance(0. if trigger else delta)
     skeleton.set_bone_pose_rotation(_hips,Quaternion(Vector3.UP,_hips_angle))
-    skeleton.set_bone_pose_rotation(_spine,Quaternion(Vector3.UP,_aim_angle-_hips_angle)*Quaternion(Vector3.RIGHT,hit_angle))
-    skeleton.set_bone_pose_rotation(_pivot,Quaternion(Vector3.RIGHT,_pitch-hit_angle))
-    skeleton.set_bone_pose_rotation(_head,Quaternion(Vector3.RIGHT,_pitch*.65)*skeleton.get_bone_pose_rotation(_head))
+    # 躯干向前压，枪和头反向补偿，保持枪口对准目标。
+    var weight := _jog_weight * (1.-crouch)
+    var forward_tilt := -.20 * weight
+    if shoulder_on_move:
+        var shoulder_rest := skeleton.get_bone_rest(_pivot).origin
+        skeleton.set_bone_pose_position(_pivot,shoulder_rest + Vector3(0,.021,-.055)*weight)
+    var torso := hit_angle + forward_tilt
+    skeleton.set_bone_pose_rotation(_spine,Quaternion(Vector3.UP,_aim_angle-_hips_angle)*Quaternion(Vector3.RIGHT,torso))
+    skeleton.set_bone_pose_rotation(_pivot,Quaternion(Vector3.RIGHT,_pitch-torso))
+    skeleton.set_bone_pose_rotation(_head,Quaternion(Vector3.RIGHT,_pitch*.65-forward_tilt*.75)*skeleton.get_bone_pose_rotation(_head))
     if crouch>0. or lean!=0.: CoverPose.apply(skeleton,crouch,lean,_pitch)
     Ragdoll.pose_zones(hurtbox,skeleton)
     if trigger:

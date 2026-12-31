@@ -1,13 +1,15 @@
 extends SceneTree
 ## 验证分部位命中、倒地刚体释放与休眠，以及爆炸冲量和致命伤害的处理。
 
-const Unit = preload("res://prefabs/characters/infantry/rifleman/rifleman.tscn")
+var unit_scene = preload("res://prefabs/characters/infantry/rifleman/rifleman.tscn")
 const Tracer = preload("res://scripts/combat/tracer.gd")
 
 func _initialize():
 	call_deferred("check")
 
 func check():
+	if "--swat" in OS.get_cmdline_user_args():
+		unit_scene = preload("res://prefabs/characters/infantry/swat/swat.tscn")
 	var ground=StaticBody3D.new()
 	var shape=CollisionShape3D.new()
 	shape.shape=WorldBoundaryShape3D.new()
@@ -15,7 +17,7 @@ func check():
 	root.add_child(ground)
 	var victims=[]
 	for i in 2:
-		var unit=Unit.instantiate()
+		var unit=unit_scene.instantiate()
 		unit.position.x=i*5.
 		root.add_child(unit)
 		victims.append(unit)
@@ -45,7 +47,7 @@ func check():
 	assert(doll.is_physics_processing())
 	var spine=doll.rig.get_bone_global_pose(doll.rig.find_bone("Spine"))
 	assert((doll.rig.global_transform*spine).origin.y>1.)
-	var fresh=Unit.instantiate()
+	var fresh=unit_scene.instantiate()
 	fresh.position.x=-4.
 	root.add_child(fresh)
 	fresh.apply_explosion(fresh.global_position,5.,480.,120)

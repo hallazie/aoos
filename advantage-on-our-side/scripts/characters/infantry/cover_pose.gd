@@ -20,8 +20,9 @@ static func apply(skeleton: Skeleton3D, crouch: float, lean: float, pitch: float
             var foot := skeleton.find_bone("Foot"+side)
             var forward := -.275 if side=="L" else .274
             var ankle := lerpf(.079 if side=="R" else -.079,forward,t)
-            var drop := hip.y-.102
-            var bend := acos(clampf(Vector2(drop,ankle).length()/.548,0.,1.))
+            var length_y := -skeleton.get_bone_rest(shin).origin.y - skeleton.get_bone_rest(foot).origin.y
+            var drop := hip.y - (skeleton.get_bone_global_rest(hips).origin.y - length_y)
+            var bend := acos(clampf(Vector2(drop,ankle).length()/length_y,0.,1.))
             var angle := atan2(-ankle,drop)
             skeleton.set_bone_pose_rotation(thigh,Quaternion(Vector3.RIGHT,angle+bend))
             skeleton.set_bone_pose_rotation(shin,Quaternion(Vector3.RIGHT,-2.*bend))

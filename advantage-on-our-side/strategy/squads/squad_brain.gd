@@ -10,6 +10,7 @@ const Blackboard = preload("res://strategy/squads/squad_blackboard.gd")
 enum State { IDLE, MOVING, ENGAGING, WAITING, REGROUPING, SECURING, DEFENDING, WORKING, WITHDRAWING }
 const STATES = ["待命", "推进", "交战", "等待支援", "重新集结", "争夺", "守备", "执行任务", "撤退"]
 
+var overwatch := preload("res://strategy/squads/overwatch.gd").new()
 var memory := Blackboard.new()
 var state := State.IDLE
 var reason := ""
@@ -20,6 +21,7 @@ var _rally_time := 0.0
 var _rally_cooldown := 0.0
 
 func reset():
+    overwatch.reset()
     memory = Blackboard.new()
     state = State.IDLE
     reason = ""
@@ -62,6 +64,7 @@ func tick(squad, alive: Array, board, terrain, delta: float):
     var delay: float = [4.0, 2.0, 0.0][order.stance]
     var waiting := pressured and not memory.supported and _pressure <= delay
     if not transit and not arrived and waiting:
+        overwatch.reset()
         state = State.WAITING
         reason = "遭遇优势敌军" if overwhelmed else ("成员重伤" if injured else "近距离接敌")
         if memory.request.is_empty():
@@ -70,9 +73,30 @@ func tick(squad, alive: Array, board, terrain, delta: float):
             u.apply_intent(Intent.new(Role.COVER, targets.get(u), true))
         return
 
+    var leader = squad.leader
+    var marching: bool = leader.bounding_overwatch and order.task in [Task.ASSAULT,Task.RECON,Task.MOVE]
+    if marching and not arrived and not memory.contacts.is_empty():
+        var threat = overwatch.choose(memory)
+        var closing: bool = not under_fire or overwatch.contact!=null
+        if order.task == Task.MOVE:
+            # 明确的前往命令只对途中的威胁交替接近，进入射程后继续赶往原落点。
+            var path: Vector3 = leader.destination-leader.position
+            var toward: Vector3 = threat.position-leader.position
+            closing = not under_fire and toward.length()<=path.length() and path.normalized().dot(toward.normalized())>.7
+            if closing and board.region_path(board.at(leader.position),order.region).is_empty():
+                closing = false
+        if closing:
+            state = State.ENGAGING
+            overwatch.engage(alive,threat,terrain,targets)
+            return
+    overwatch.reset()
     if not transit and not squad.profile.air and not under_fire and _regroup(alive, terrain, delta):
         return
     _rally = Vector3.INF
+    if marching and (transit or memory.contacts.is_empty()) and leader.position.distance_to(leader.destination)>3.5:
+        state = State.MOVING
+        overwatch.follow(leader,alive,leader.destination,terrain)
+        return
     if order.task == Task.REGROUP:
         state = State.REGROUPING
     elif under_fire:

@@ -4,8 +4,8 @@ extends Node3D
 @onready var field=$Battlefield
 @onready var spawns=[$SpawnA,$SpawnB]
 var cover=preload("res://scripts/combat/cover_tactics.gd").new()
-const GREEN = preload("res://prefabs/characters/infantry/rifleman/rifleman.tscn")
-const RED = preload("res://prefabs/characters/infantry/rifleman/rifleman_red.tscn")
+const GREEN = preload("res://prefabs/characters/infantry/swat/swat.tscn")
+const RED = preload("res://prefabs/characters/infantry/swat/swat_red.tscn")
 const COLORS = ["b9d87d","ff7862"]
 @export_range(.2,10.,.1) var spawn_interval := 1.3
 @export_range(1,100) var team_limit := 20

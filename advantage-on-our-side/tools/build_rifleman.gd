@@ -1,15 +1,17 @@
 extends SceneTree
-## 生成士兵骨骼、网格、动画和步枪模型，运行时会覆盖对应场景与网格资源。
+## 生成士兵骨骼、网格、动画和步枪模型。传入 -- --mesh-only 仅覆盖两色士兵网格，默认也覆盖场景与步枪。
 
 const UNIT = "res://prefabs/characters/infantry/rifleman/"
 const GUN = "res://prefabs/weapons/rifles/"
 
 const DARK = "302737"
-const OLIVE = "93955b"
-const GREEN = "717646"
+const CLOTH = "214050"
+const ARMOR = "28505b"
+const PLATE = "395762"
+const WEB = "142730"
 const LEATHER = "543d3e"
 const GOLD = "e9a648"
-const SKIN = "ffb694"
+const SKIN = "c47b56"
 const METAL = "434051"
 var mesh_tool := SurfaceTool.new()
 var rig := Skeleton3D.new()
@@ -80,7 +82,7 @@ func finish_surface(path):
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 0.86
 	mesh.surface_set_material(0,mat)
-	var err = ResourceSaver.save(mesh,path)
+	var err = ResourceSaver.save(mesh,path,ResourceSaver.FLAG_COMPRESS if joint>=0 else 0)
 	assert(err==OK)
 	return load(path)
 
@@ -140,74 +142,124 @@ func rifle():
 	attach(root,Marker3D.new(),"SupportGrip").position=Vector3(0,.002,-.355)
 	save_scene(root,GUN+"rifle.tscn")
 
-func soldier():
+# 八边形截面按高度、半宽、半深、前后偏移排列。埋在相邻部件里的端面可省略。
+func shell(pos, sections, color, rot=Basis.IDENTITY, bottom=true, top=true):
+	var prev = []
+	for k in sections.size():
+		var section = sections[k]
+		var center = Vector3(0,section[0],section[3] if section.size()>3 else 0)
+		var ring = []
+		for corner in [Vector2(1,.48),Vector2(.56,1),Vector2(-.56,1),Vector2(-1,.48),
+				Vector2(-1,-.48),Vector2(-.56,-1),Vector2(.56,-1),Vector2(1,-.48)]:
+			ring.append(pos + rot*(center + Vector3(corner.x*section[1],0,corner.y*section[2])))
+		if k==0 and bottom:
+			for i in range(1,7):
+				tri(ring[0],ring[i+1],ring[i],color)
+		if k>0:
+			for i in 8:
+				var j = (i+1)%8
+				tri(prev[i],prev[j],ring[j],color)
+				tri(prev[i],ring[j],ring[i],color)
+		if k==sections.size()-1 and top:
+			for i in range(1,7):
+				tri(ring[0],ring[i],ring[i+1],color)
+		prev=ring
+
+func leg(s, suffix):
+	bone("Thigh"+suffix,"Hips",Vector3(.128*s,.64,0))
+	shell(Vector3.ZERO,[[-.31,.082,.088],[-.17,.105,.113],[-.055,.11,.118],[.025,.09,.095]],CLOTH)
+	shell(Vector3.ZERO,[[-.231,.102,.11],[-.19,.107,.116]],WEB)
+	bone("Shin"+suffix,"Thigh"+suffix,Vector3(.128*s,.365,0))
+	shell(Vector3.ZERO,[[-.26,.073,.081],[-.145,.092,.099],[-.085,.101,.109],[.039,.083,.087]],CLOTH)
+	shell(Vector3.ZERO,[[-.134,.098,.109],[-.063,.105,.113]],WEB)
+	shell(Vector3(0,0,-.087),[[-.126,.064,.031],[-.036,.096,.057],[.037,.078,.035]],PLATE)
+	bone("Foot"+suffix,"Shin"+suffix,Vector3(.128*s,.092,0))
+	# 厚底短靴，鞋面由鞋头向踝部收窄。
+	shell(Vector3.ZERO,[[-.092,.103,.159,-.055],[-.056,.105,.162,-.055]],"b57430",Basis.IDENTITY,true,false)
+	shell(Vector3.ZERO,[[-.056,.105,.162,-.055],[-.042,.105,.162,-.055]],"e8c07a",Basis.IDENTITY,false,false)
+	shell(Vector3.ZERO,[[-.042,.105,.162,-.055],[.006,.097,.148,-.051],[.049,.087,.096],[.106,.091,.097]],"cc871d",Basis.IDENTITY,false)
+	shell(Vector3.ZERO,[[.076,.094,.1],[.104,.095,.102]],"e49c2e")
+	for i in 2:
+		box(Vector3(0,.025+i*.032,-.149+i*.043),Vector3(.115,.019,.022),WEB,Basis(Vector3.RIGHT,-.42))
+
+func vest():
+	bone("Spine","Hips",Vector3(0,.675,0))
+	shell(Vector3.ZERO,[[0,.185,.133],[.29,.233,.158],[.393,.222,.132],[.45,.139,.105]],CLOTH)
+	shell(Vector3.ZERO,[[.382,.144,.126],[.496,.156,.142]],WEB)
+	shell(Vector3.ZERO,[[.09,.207,.152],[.32,.244,.168],[.404,.195,.136]],ARMOR)
+	shell(Vector3.ZERO,[[.014,.219,.156],[.098,.221,.162]],WEB)
+	box(Vector3(0,.056,-.165),Vector3(.103,.061,.023),PLATE)
+	for s in [-1,1]:
+		box(Vector3(.205*s,.069,-.046),Vector3(.082,.118,.131),ARMOR)
+		box(Vector3(.21*s,.107,-.046),Vector3(.089,.049,.139),PLATE)
+		box(Vector3(.153*s,.371,-.107),Vector3(.076,.164,.084),WEB,Basis(Vector3.BACK,-s*.34))
+	# 胸前短硬板和腹部叠片，后背为贴身背甲。
+	shell(Vector3(0,0,-.14),[[.113,.14,.031],[.216,.166,.049]],PLATE)
+	shell(Vector3(0,0,-.133),[[.196,.139,.055],[.287,.188,.078],[.37,.152,.062],[.39,.113,.042]],PLATE)
+	shell(Vector3(0,0,.142),[[.128,.146,.036],[.266,.189,.077],[.371,.153,.059],[.391,.113,.04]],PLATE)
+
+func helmet():
+	bone("Head","Spine",Vector3(0,1.144,0))
+	shell(Vector3.ZERO,[[.017,.124,.123],[.129,.19,.191,-.02],[.333,.194,.197,-.02]],WEB)
+	# 露出的眼周收在帽檐和面罩之间。
+	box(Vector3(0,.227,-.213),Vector3(.278,.12,.029),SKIN)
+	for s in [-1,1]:
+		box(Vector3(s*.068,.221,-.231),Vector3(.048,.04,.012),"ffdfb8")
+		box(Vector3(s*.063,.222,-.24),Vector3(.032,.041,.01),"101923")
+		box(Vector3(s*.069,.252,-.241),Vector3(.108,.033,.019),"111820",Basis(Vector3.BACK,s*.21))
+		box(Vector3(s*.151,.213,-.186),Vector3(.049,.134,.103),WEB,Basis(Vector3.UP,-s*.34))
+	shell(Vector3.ZERO,[[.006,.091,.106,-.102],[.089,.152,.167,-.081],[.179,.179,.166,-.066]],"19272f")
+	# 鼻梁折线向下汇入面罩中缝。
+	var ridge=Vector3(0,.215,-.266)
+	var chin=Vector3(0,.088,-.248)
+	var bridge=Vector3(0,.216,-.213)
+	for s in [-1,1]:
+		var cheek=Vector3(s*.135,.176,-.211)
+		var edge=Vector3(s*.102,.091,-.24)
+		if s<0:
+			tri(ridge,bridge,cheek,"30424a")
+			tri(ridge,cheek,chin,"30424a")
+			tri(chin,cheek,edge,"22333e")
+		else:
+			tri(ridge,cheek,bridge,"30424a")
+			tri(ridge,chin,cheek,"30424a")
+			tri(chin,edge,cheek,"22333e")
+	shell(Vector3.ZERO,[[.276,.225,.242],[.399,.216,.224],[.483,.17,.181],[.529,.089,.097]],ARMOR)
+	shell(Vector3.ZERO,[[.268,.233,.259,-.012],[.296,.229,.253,-.012]],PLATE)
+	shell(Vector3(0,0,.135),[[.134,.204,.099],[.287,.22,.102]],ARMOR)
+	box(Vector3(0,.36,-.243),Vector3(.115,.074,.025),WEB,Basis(Vector3.RIGHT,.14))
+	for s in [-1,1]:
+		var across=Basis(Vector3.BACK,-s*PI/2)
+		shell(Vector3(.18*s,.201,-.033),[[0,.119,.115],[.066,.115,.11],[.091,.087,.084]],WEB,across,false)
+		shell(Vector3(.268*s,.201,-.033),[[0,.084,.08],[.017,.077,.072]],PLATE,across,false)
+
+func soldier(mesh_only=false):
 	start_surface()
 	bone("Hips","",Vector3(0,.65,0))
-	loft(Vector3.ZERO,[[-.092,.204,.135],[.078,.211,.15]],GREEN)
-	for s in [-1,1]:
-		var suffix = "R" if s>0 else "L"
-		bone("Thigh"+suffix,"Hips",Vector3(.128*s,.64,0))
-		loft(Vector3.ZERO,[[-.31,.092,.097],[-.235,.104,.113],[-.085,.118,.128],[.026,.101,.11]],OLIVE,9)
-		box(Vector3(s*.101,-.149,.01),Vector3(.05,.123,.14),GREEN)
-		box(Vector3(s*.108,-.105,.01),Vector3(.057,.049,.148),OLIVE)
-		bone("Shin"+suffix,"Thigh"+suffix,Vector3(.128*s,.365,0))
-		loft(Vector3.ZERO,[[-.211,.086,.091],[-.162,.112,.111],[-.056,.094,.105],[.041,.087,.09]],OLIVE,9)
-		tube(Vector3(0,-.202,0),.093,.052,LEATHER)
-		tube(Vector3(0,-.248,0),.084,.091,METAL)
-		bone("Foot"+suffix,"Shin"+suffix,Vector3(.128*s,.092,0))
-		loft(Vector3.ZERO,[[-.092,.098,.144,-.05],[-.061,.098,.144,-.05]],"211d30",10)
-		loft(Vector3.ZERO,[[-.062,.097,.143,-.05],[-.012,.094,.14,-.05],[.045,.082,.084]],"42374e",10)
-	bone("Spine","Hips",Vector3(0,.675,0))
-	loft(Vector3.ZERO,[[0,.203,.147],[.311,.255,.167],[.432,.219,.143],[.466,.131,.098]],GREEN)
-	loft(Vector3.ZERO,[[.03,.214,.159],[.346,.26,.186],[.39,.23,.16]],LEATHER)
-	tube(Vector3(0,.463,0),.127,.123,DARK)
-	for s in [-1,1]:
-		box(Vector3(.137*s,.378,-.106),Vector3(.075,.19,.09),"795843",Basis(Vector3.BACK,-s*.28))
-		box(Vector3(.141*s,.351,-.157),Vector3(.086,.055,.018),"ac8758")
-		box(Vector3(.098*s,.195,-.169),Vector3(.166,.167,.073),"684747")
-		box(Vector3(.098*s,.242,-.18),Vector3(.173,.067,.087),"82604a")
-		box(Vector3(.098*s,.216,-.226),Vector3(.024,.026,.009),"bda077")
-	box(Vector3(0,.239,.185),Vector3(.366,.343,.147),LEATHER)
-	box(Vector3(0,.312,.26),Vector3(.361,.137,.052),"785847")
-	for x in [-.115,.115]:
-		box(Vector3(x,.239,.29),Vector3(.036,.338,.026),DARK)
-	loft(Vector3.ZERO,[[.015,.224,.169],[.098,.229,.171]],DARK)
-	box(Vector3(0,.058,-.17),Vector3(.108,.069,.023),"aa8353")
-	bone("Head","Spine",Vector3(0,1.144,0))
-	loft(Vector3.ZERO,[[.022,.141,.135,-.07],[.083,.229,.216,-.047],[.197,.256,.25,-.026],[.365,.243,.229]],SKIN,12)
-	for s in [-1,1]:
-		box(Vector3(s*.216,.164,-.087),Vector3(.06,.245,.102),METAL,Basis(Vector3.RIGHT,.34))
-		box(Vector3(s*.189,.094,-.16),Vector3(.049,.054,.05),DARK)
-	box(Vector3(0,.119,-.266),Vector3(.156,.035,.009),"351e2b",Basis(Vector3.BACK,.055))
-	for i in 4:
-		box(Vector3(-.046+.03*i,.125,-.272),Vector3(.024,.013,.006),"ffebd7")
-	loft(Vector3.ZERO,[[.209,.354,.344],[.366,.36,.354],[.485,.315,.313],[.574,.232,.226],[.634,.12,.119],[.647,.045,.044]],OLIVE,16)
-	loft(Vector3.ZERO,[[.219,.372,.362],[.249,.379,.372],[.389,.367,.364],[.408,.356,.353]],GREEN,16)
-	loft(Vector3.ZERO,[[.209,.37,.365],[.229,.375,.369]],"52493b",16)
-	for s in [-1,1]:
-		box(Vector3(.298*s,.218,.04),Vector3(.124,.218,.262),GREEN,Basis(Vector3.RIGHT,-.135))
-		tube(Vector3(.362*s,.213,.033),.056,.016,LEATHER,Basis(Vector3.BACK,PI/2))
-		box(Vector3(.368*s,.325,-.025),Vector3(.009,.048,.128),"d4ba7b")
-	box(Vector3(0,.309,-.324),Vector3(.449,.168,.117),"635b49")
-	box(Vector3(0,.399,-.319),Vector3(.46,.028,.128),LEATHER)
+	shell(Vector3.ZERO,[[-.099,.17,.115],[.062,.203,.144]],CLOTH)
+	leg(-1,"L")
+	leg(1,"R")
+	vest()
+	helmet()
+
 	bone("AimPivot","Spine",Vector3(0,1.076,0))
 	bone("Recoil","AimPivot",origin)
 	bone("WeaponSocket","Recoil",origin)
 	for s in [-1,1]:
 		var suffix = "R" if s>0 else "L"
 		bone("UpperArm"+suffix,"Recoil",Vector3(.243*s,1.061,0))
-		loft(Vector3.ZERO,[[-.332,.083,.089],[-.12,.101,.107],[-.014,.109,.105],[.072,.073,.074]],OLIVE,10)
-		box(Vector3(s*.101,-.108,0),Vector3(.013,.091,.112),GREEN)
-		box(Vector3(s*.111,-.108,0),Vector3(.008,.024,.078),"ddbd78")
+		shell(Vector3.ZERO,[[-.349,.077,.083],[-.138,.094,.101],[.032,.086,.09]],CLOTH)
+		var tilt=Basis(Vector3.BACK,s*.29)
+		shell(Vector3(.019*s,0,0),[[-.136,.116,.129],[-.092,.121,.131],[.04,.096,.097],[.071,.058,.065]],ARMOR,tilt)
+		shell(Vector3(.019*s,0,0),[[-.137,.118,.13],[-.113,.124,.134]],PLATE,tilt)
 		bone("Forearm"+suffix,"UpperArm"+suffix,Vector3(.243*s,.735,0))
-		loft(Vector3.ZERO,[[-.327,.071,.074],[-.222,.082,.089],[-.046,.094,.096],[.049,.077,.08]],OLIVE,10)
-		tube(Vector3(0,-.299,0),.083,.065,LEATHER)
+		shell(Vector3.ZERO,[[-.33,.062,.069],[-.098,.092,.099],[.044,.078,.08]],WEB)
+		shell(Vector3.ZERO,[[-.245,.078,.081],[-.092,.096,.103]],PLATE)
+		shell(Vector3.ZERO,[[-.088,.1,.106],[-.014,.102,.108],[.025,.083,.089]],ARMOR)
 		bone("Hand"+suffix,"WeaponSocket",Vector3(0,1.076,0))
 		var p = Vector3(0,-.019,0) if s>0 else Vector3(0,.002,-.355)
-		box(p,Vector3(.134,.101,.115),LEATHER)
-		for i in 3:
-			box(p+Vector3(.063*s,.023,.038*(i-1)),Vector3(.029,.078,.03),SKIN)
-		box(p+Vector3(-.058*s,.031,0),Vector3(.035,.059,.074),SKIN)
+		shell(p,[[-.063,.062,.062],[.031,.076,.071],[.059,.058,.055]],WEB)
+		box(p+Vector3(-.058*s,.031,0),Vector3(.035,.059,.074),PLATE)
 
 	var root=Node3D.new()
 	root.name="Rifleman"
@@ -218,14 +270,19 @@ func soldier():
 	var colors=arrays[Mesh.ARRAY_COLOR]
 	for i in colors.size():
 		match colors[i].to_html(false):
-			OLIVE: colors[i]=Color("dd403a")
-			GREEN: colors[i]=Color("932331")
+			CLOTH: colors[i]=Color("762a37")
+			ARMOR: colors[i]=Color("c23738")
+			PLATE: colors[i]=Color("e45546")
 	arrays[Mesh.ARRAY_COLOR]=colors
 	var red=ArrayMesh.new()
 	red.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	red.surface_set_material(0,body.mesh.surface_get_material(0))
-	var result=ResourceSaver.save(red,UNIT+"soldier_red.res")
+	var result=ResourceSaver.save(red,UNIT+"soldier_red.res",ResourceSaver.FLAG_COMPRESS)
 	assert(result==OK)
+	print("Soldier triangles: ", arrays[Mesh.ARRAY_INDEX].size()/3)
+	if mesh_only:
+		root.free()
+		return
 	body.skin=rig.create_skin_from_rest_transforms()
 	body.skeleton=NodePath("..")
 	var hand=attach(rig,BoneAttachment3D.new(),"Grip")
@@ -352,8 +409,10 @@ func stance(aim):
 	return a
 
 func _initialize():
-	rifle()
-	soldier()
+	var mesh_only = "--mesh-only" in OS.get_cmdline_user_args()
+	if not mesh_only:
+		rifle()
+	soldier(mesh_only)
 	quit()
 
 

@@ -94,7 +94,7 @@ func _process(dt):
     if manual:
         var x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A))
         var z=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))
-        v=(camera.basis*Vector3(x,0,z)).slide(Vector3.UP).normalized()*1.4
+        v=(camera.basis*Vector3(x,0,z)).slide(Vector3.UP).normalized()*2.15
         unit.position+=v*dt
         var mouse=get_viewport().get_mouse_position()
         var point=Plane(Vector3.UP,.9).intersects_ray(camera.project_ray_origin(mouse),camera.project_ray_normal(mouse))
@@ -105,10 +105,10 @@ func _process(dt):
         var t=fmod(elapsed,10.)
         raised=t>=2.
         if raised:
-            var angle=(t-2.)*PI/4.
-            unit.position=Vector3(.96*sin(angle),0,.96*(cos(angle)-1))
-            v=Vector3(cos(angle),0,-sin(angle))*.754
-            aim=Vector3(sin(angle*2.),.09*sin(angle),-cos(angle*2.))
+            var angle=(t-2.)*PI/2.
+            unit.position=Vector3(sin(angle),0,cos(angle)-1)*1.37
+            v=Vector3(cos(angle),0,-sin(angle))*(1.37*PI/2.)
+            aim=v if t<6. else Vector3(cos(angle*2.),.09*sin(angle),-sin(angle*2.))
             firing=t>2.6
         else: unit.position=Vector3.ZERO
         status.text="AUTO    /    %s    •    Tab manual    •    Wheel zoom" % ("MOVE + AIM + FIRE" if raised else "IDLE")
