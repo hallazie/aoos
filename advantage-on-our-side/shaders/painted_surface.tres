@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/painted_surface.gdshader" id="paint"]
+
+[resource]
+shader = ExtResource("paint")

@@ -1,6 +1,7 @@
 extends SceneTree
 ## 验证车辆受击时的车身与车轮表现、掩体遮挡高度、探身射击循环和阵营人数上限。
 
+const Intent=preload("res://strategy/squads/member_intent.gd")
 const CAR=preload("res://prefabs/vehicles/hatchback/hatchback.tscn")
 const TRACER=preload("res://scripts/combat/tracer.gd")
 var hits=[]
@@ -68,6 +69,28 @@ func check():
 		enemy.position=Vector3(3,0,1.48 if i else -2.59)
 		enemy.attack_target(null)
 		u.fired.connect(_record.bind(u))
+		# 保持在观察距离内、射程外，两名队员都应探身举枪且不消耗射击机会。
+		u.attack_range=6.
+		for slot in field.cover.slots:
+			if slot.origin.distance_to(u.position)<.2:
+				u.occupy_cover(slot)
+				break
+		var order=Intent.new(Intent.Role.COVER,enemy,true)
+		order.preaim=true
+		u.apply_intent(order)
+	for i in 110: await process_frame
+	for i in 2:
+		var u=field.troops[2*i]
+		assert(u.cover_state=="expose" and u.aiming and u.arms.current_animation=="Aim")
+		assert(u.cover_ready() and not u.action.is_playing())
+		if i:
+			assert(u.muzzle_pose().origin.y<1.1 and u.crouch<.01)
+		else:
+			assert(absf(u.lean)>.99)
+		u.apply_intent(Intent.new(Intent.Role.HOLD,null,true))
+		u.attack_range=10.
+	assert(fired==[0,0])
+	print("PASS high and low cover pre-aim outside weapon range")
 	for i in 600:
 		await process_frame
 		assert(field.alive.max()<=5)
@@ -81,7 +104,11 @@ func check():
 					var sk=u.skeleton
 					assert(sk.get_bone_global_pose(sk.find_bone("ShinR")).origin.y<.12)
 					assert(sk.get_bone_global_pose(sk.find_bone("ShinL")).origin.y>.34)
-					assert(sk.get_bone_global_pose(sk.find_bone("Spine")).basis.y.y>.99)
+					assert(sk.get_bone_global_pose(sk.find_bone("Spine")).basis.y.y<.25)
+					var head=u.hurtbox.get_node("Head")
+					var half=head.shape.size*.5
+					var up=head.basis.transposed()*Vector3.UP
+					assert(head.position.y+up.abs().dot(half)<.84)
 		for n in field.get_children():
 			if n.get_script()==TRACER and not n.has_meta("observed"):
 				n.set_meta("observed",true)
@@ -95,5 +122,12 @@ func _record(_pose,u):
 	if u.cover_state in ["approach","open"]: return
 	assert(u.cover_state=="fire" and u.crouch<.01)
 	var k=int(absf(u.lean)<.1)
-	if not k: assert(absf(u.lean)>.9)
+	if not k:
+		assert(absf(u.lean)>.9)
+		assert(u.get_aim_point().z<u.global_position.z)
+	else:
+		var sk=u.skeleton
+		assert(sk.get_bone_global_pose(sk.find_bone("ShinR")).origin.y<.12)
+		assert(sk.get_bone_global_pose(sk.find_bone("ShinL")).origin.y>.34)
+		assert(_pose.origin.y>.93 and _pose.origin.y<1.20)
 	fired[k]+=1

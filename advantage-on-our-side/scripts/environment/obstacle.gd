@@ -42,9 +42,9 @@ func _box(p: Vector3, dims: Vector3, color: Color):
     var block := MeshInstance3D.new()
     block.mesh = BoxMesh.new()
     block.mesh.size = dims
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = color
-    block.mesh.material = mat
+    block.mesh.material = preload("res://shaders/painted_surface.tres")
+    var pigment := color.srgb_to_linear()
+    block.set_instance_shader_parameter("pigment",Vector3(pigment.r,pigment.g,pigment.b))
     block.position = p
     add_child(block)
     return block
@@ -63,11 +63,11 @@ func _ready():
     var along := Vector3.RIGHT if wide else Vector3.BACK
     var length := maxf(size.x,size.z)
     var width := minf(size.x,size.z)
-    var dark := Color("293842")
+    var dark := Color("3f4244")
     var yellow := Color("ffc255")
     if kind == Kind.WALL:
         _box(Vector3.UP*size.y,Vector3(size.x+.08,.12,size.z+.08),dark)
-        _box(Vector3.UP*.55,Vector3(size.x+.04,.28,size.z+.04),Color("38515c"))
+        _box(Vector3.UP*.55,Vector3(size.x+.04,.28,size.z+.04),Color("905947"))
         var posts := maxi(1,ceili(length/4.0))
         for n in posts+1:
             _box(along*(length*(float(n)/posts-.5))+body.position,Vector3(width+.14,size.y+.1,width+.14),tint.lightened(.15))

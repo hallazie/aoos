@@ -59,8 +59,8 @@ func tick(squad, alive: Array, board, terrain, delta: float):
         return
     _record(alive,terrain,delta)
     memory.observe(alive)
-    if not memory.contacts.is_empty():
-        var enemy = overwatch.choose(memory)
+    var enemy = overwatch.choose(memory,squad.leader)
+    if enemy!=null:
         last_seen = enemy.position
         state = State.ENGAGING
         overwatch.engage(alive,enemy,terrain,memory.assign_targets(alive))

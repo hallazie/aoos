@@ -5,6 +5,7 @@ const CoverPose = preload("res://scripts/characters/infantry/cover_pose.gd")
 const Ragdoll = preload("res://scripts/characters/infantry/rifleman/ragdoll.gd")
 var ragdoll: Ragdoll
 var _duck_target := 0.
+var _kneel := 0.
 var _lean_target := 0.
 var _flinch := 0.
 @onready var skeleton: Skeleton3D = $Skeleton3D
@@ -60,6 +61,25 @@ func take_cover(duck: bool, side: float) -> void:
     if duck:
         _pending = false
 
+func _low_cover() -> bool:
+    return bounding_overwatch and _slot!=null and _slot.low and cover_state!="approach"
+
+func cover_ready() -> bool:
+    return super() and (not _low_cover() or _kneel>=.99) and absf(lean-_lean_target)<.01
+
+func firing_height() -> float:
+    if _low_cover(): return 1.02
+    return super()
+
+func firing_offset() -> float:
+    return aim_offset - lean*.18
+
+func get_aim_point() -> Vector3:
+    if _kneel>0. or lean!=0.:
+        var spine := skeleton.get_bone_global_pose(_spine)
+        return skeleton.global_transform * (spine * Vector3(0,.38,0))
+    return super()
+
 func _on_hit():
     _flinch = .18
 
@@ -94,6 +114,7 @@ func _turn(current: float, target: float, delta: float) -> float:
 func _update_pose(delta: float) -> void:
     if dead: return
     crouch = move_toward(crouch,_duck_target,delta*3.8)
+    _kneel = move_toward(_kneel,float(_low_cover() or (bounding_overwatch and _duck_target>0.)),delta*3.8)
     lean = move_toward(lean,_lean_target,delta*5.)
     _flinch = maxf(0.,_flinch-delta)
     var hit_angle := .16 * sin(_flinch * PI / .18)
@@ -151,7 +172,8 @@ func _update_pose(delta: float) -> void:
     skeleton.set_bone_pose_rotation(_spine,Quaternion(Vector3.UP,_aim_angle-_hips_angle)*Quaternion(Vector3.RIGHT,torso))
     skeleton.set_bone_pose_rotation(_pivot,Quaternion(Vector3.RIGHT,_pitch-torso))
     skeleton.set_bone_pose_rotation(_head,Quaternion(Vector3.RIGHT,_pitch*.65-forward_tilt*.75)*skeleton.get_bone_pose_rotation(_head))
-    if crouch>0. or lean!=0.: CoverPose.apply(skeleton,crouch,lean,_pitch)
+    if crouch>0. or lean!=0. or _kneel>0.:
+        CoverPose.apply(skeleton,crouch,lean,_pitch,_kneel)
     Ragdoll.pose_zones(hurtbox,skeleton)
     if trigger:
         var pose := muzzle_pose()

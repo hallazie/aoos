@@ -64,6 +64,15 @@ func set_motion(world_velocity: Vector3, direction: Vector3, aim: bool = true) -
 func take_cover(_duck: bool, _side: float) -> void:
     pass
 
+func cover_ready() -> bool:
+    return crouch<.01
+
+func firing_height() -> float:
+    return elevation+aim_height-.03
+
+func firing_offset() -> float:
+    return aim_offset
+
 func shoot() -> void:
     if not dead: _pending = true
 
@@ -196,7 +205,7 @@ func _goal(target) -> Vector3:
     return (_parent_frame().affine_inverse()*target.global_position).slide(Vector3.UP)
 
 func can_attack_from(point: Vector3, target) -> bool:
-    return point.distance_squared_to(_goal(target))<=attack_range*attack_range and clear_shot(point+Vector3.UP*(elevation+aim_height-.03),target.get_aim_point())
+    return point.distance_squared_to(_goal(target))<=attack_range*attack_range and clear_shot(point+Vector3.UP*firing_height(),target.get_aim_point())
 
 func _update_contact():
     if disengaging: return
@@ -236,11 +245,13 @@ func _physics_process(dt: float):
         _update_contact()
     var in_range:=not destination.is_finite() and _slot==null and can_attack_from(position,objective)
     var target=objective if in_range else opponent
+    var watching: bool = intent and intent.role==Intent.Role.COVER and is_instance_valid(intent.focus) and not intent.focus.dead
+    var preaim: bool = watching and intent.preaim
     var next:=position
     if _slot:
         movement.reset()
         var can_peek:=is_instance_valid(opponent) and can_attack_from(_slot.peek,opponent)
-        next+=_cover.step(self,_slot,dt,can_peek,_speed)*dt
+        next+=_cover.step(self,_slot,dt,can_peek,_speed,preaim)*dt
     elif not in_range and not (intent and intent.holds()):
         next=_advance_order(dt)
     if _cover: next=_cover.field.constrain(next)
@@ -251,14 +262,15 @@ func _physics_process(dt: float):
     var raised=visible and (may_fire or _slot.phase=="expose")
     var direction: Vector3=motion if not motion.is_zero_approx() else facing
     # 掩护组面对已发现的威胁，开火仍独立校验本人的射程和射界。
-    var watching: bool = intent and intent.role==Intent.Role.COVER and is_instance_valid(intent.focus) and not intent.focus.dead
+    if preaim and _slot and _slot.phase=="expose":
+        raised=true
     if watching and not visible:
         direction = _parent_frame().basis * (intent.watch_point-position)
-    if target and (raised or _slot):
-        direction=target.get_aim_point()-(global_position+Vector3.UP*(elevation+aim_height-.04))
+    if target and (raised or _slot) and (visible or not watching):
+        direction=target.get_aim_point()-(global_position+Vector3.UP*(firing_height()-.01))
         if raised:
             # Compensate for the rifle's shoulder offset at the target plane.
-            direction-=direction.cross(Vector3.UP).normalized()*aim_offset
+            direction-=direction.cross(Vector3.UP).normalized()*firing_offset()
         else: direction.y=0.
     set_motion(motion,direction,raised or (watching and not _slot))
     if not visible or not may_fire:

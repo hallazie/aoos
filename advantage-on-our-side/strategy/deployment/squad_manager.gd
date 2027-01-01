@@ -21,19 +21,24 @@ func deploy(arena, terrain, profiles: Array[Squad.Profile]):
                 var center := Vector3(anchor.x,0,anchor.y)
                 var angle := randf_range(0,TAU)
                 for k in spec.size:
-                    var u = spec.create_unit(side)
                     var heading: float = angle + TAU*k/spec.size + randf_range(-.22,.22)
-                    u.squad = squad
-                    u.position = _member_position(center,heading,spec.air,terrain)
-                    u.rotation.y = (PI*.5 if side else -PI*.5) + randf_range(-.85,.85)
-                    u.facing = arena.global_basis * -u.basis.z
-                    arena.add_child(u)
-                    if u.has_method("preview_idle"): u.preview_idle()
-                    units.append(u)
-                    squad.members.append(u)
-                    alive[side] += 1
-                    u.configure_battle(units,null if spec.air else terrain,spec.speed,spec.interval)
-                    u.died.connect(_remove.bind(u))
+                    _add_member(arena,terrain,squad,_member_position(center,heading,spec.air,terrain))
+
+func _add_member(arena, terrain, squad: Squad, point: Vector3):
+    var spec := squad.profile
+    var side := squad.team
+    var u = spec.create_unit(side)
+    u.squad = squad
+    u.position = point
+    u.rotation.y = (PI*.5 if side else -PI*.5) + randf_range(-.85,.85)
+    u.facing = arena.global_basis * -u.basis.z
+    arena.add_child(u)
+    if u.has_method("preview_idle"): u.preview_idle()
+    units.append(u)
+    squad.members.append(u)
+    alive[side] += 1
+    u.configure_battle(units,null if spec.air else terrain,spec.speed,spec.interval)
+    u.died.connect(_remove.bind(u))
 
 # 优先在成员各自的扇区内散开，遇到掩体或其他小队时在同一区域重新选点。
 func _member_position(center: Vector3, heading: float, air: bool, terrain) -> Vector3:

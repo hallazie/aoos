@@ -1,6 +1,9 @@
 extends "res://battle/operation.gd"
 ## 作为独立场景入口组装清剿演练，部署、行动、暂停和结算沿用 Operation。
 
+func _should_finish() -> bool:
+    return mission.result in [Runtime.Missions.Result.LOST,Runtime.Missions.Result.DRAW]
+
 func _enter_tree():
     if has_node("Arena"): return
     config = Config.new()

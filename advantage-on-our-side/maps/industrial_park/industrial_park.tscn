@@ -9,10 +9,15 @@
 
 [sub_resource type="Environment" id="Sky"]
 background_mode = 1
-background_color = Color(0.055, 0.09, 0.12, 1)
+background_color = Color(0.22, 0.24, 0.26, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.92, 0.96, 1, 1)
-ambient_light_energy = 0.65
+ambient_light_color = Color(1, 0.945, 0.925, 1)
+ambient_light_energy = 0.36
+ssao_enabled = true
+ssao_radius = 0.82
+ssao_intensity = 2.4
+ssao_light_affect = 0.32
+ssao_sharpness = 0.86
 
 [sub_resource type="WorldBoundaryShape3D" id="Floor"]
 
@@ -20,6 +25,7 @@ ambient_light_energy = 0.65
 config = ExtResource("config")
 
 [node name="BattleCamera" parent="." index="3"]
+close_pitch = 18.0
 environment = SubResource("Sky")
 
 [node name="Arena" type="Node3D" parent="." index="5" unique_id=1179017865]
@@ -30,8 +36,14 @@ environment = SubResource("Sky")
 shape = SubResource("Floor")
 
 [node name="Sun" type="DirectionalLight3D" parent="Arena" index="1" unique_id=1695978987]
-transform = Transform3D(0.81915206, 0.45198438, -0.35312894, 0, 0.6156615, 0.7880107, 0.57357645, -0.6455006, 0.5043204, 0, 0, 0)
-light_energy = 0.75
+transform = Transform3D(-0.5, -0.55667, 0.663414, 0, 0.766044, 0.642788, -0.866025, 0.321394, -0.383022, 0, 0, 0)
+light_color = Color(1, 0.937, 0.825, 1)
+light_energy = 1.65
+shadow_blur = 1.15
+directional_shadow_split_1 = 0.055
+directional_shadow_split_2 = 0.17
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 130.0
 shadow_enabled = true
 
 [node name="Battlefield" type="Node3D" parent="Arena" index="2" unique_id=1666139840]
@@ -46,61 +58,61 @@ script = ExtResource("7")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -21)
 script = ExtResource("3")
 size = Vector3(48, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall2" type="Node3D" parent="Arena/Cover" index="1" unique_id=1935989389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall3" type="Node3D" parent="Arena/Cover" index="2" unique_id=585949473]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall4" type="Node3D" parent="Arena/Cover" index="3" unique_id=1622523516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall5" type="Node3D" parent="Arena/Cover" index="4" unique_id=1543639673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -18.5)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 5)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall6" type="Node3D" parent="Arena/Cover" index="5" unique_id=1912890850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -9.5)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 5)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall7" type="Node3D" parent="Arena/Cover" index="6" unique_id=1849651476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall8" type="Node3D" parent="Arena/Cover" index="7" unique_id=2117381047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -7)
 script = ExtResource("3")
 size = Vector3(12, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall9" type="Node3D" parent="Arena/Cover" index="8" unique_id=804992008]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -7)
 script = ExtResource("3")
 size = Vector3(12, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall10" type="Node3D" parent="Arena/Cover" index="9" unique_id=239795016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, -7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="MainGate" type="Node3D" parent="Arena/Cover" index="10" unique_id=204303929]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
@@ -124,25 +136,25 @@ tint = Color(0.58431375, 0.27058825, 0.21568628, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall12" type="Node3D" parent="Arena/Cover" index="13" unique_id=1979517922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 14)
 script = ExtResource("3")
 size = Vector3(0.45, 2.7, 14)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall13" type="Node3D" parent="Arena/Cover" index="14" unique_id=624117402]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Wall14" type="Node3D" parent="Arena/Cover" index="15" unique_id=436287364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 7)
 script = ExtResource("3")
 size = Vector3(6, 2.7, 0.45)
-tint = Color(0.6117647, 0.6666667, 0.65882355, 1)
+tint = Color(0.76, 0.68, 0.58, 1)
 
 [node name="Freight15" type="Node3D" parent="Arena/Cover" index="16" unique_id=914206248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -15)

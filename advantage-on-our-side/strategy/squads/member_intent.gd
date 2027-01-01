@@ -9,6 +9,7 @@ var focus: Node3D
 var watch_point := Vector3.INF
 var waypoint: Vector3
 var seek_cover: bool
+var preaim := false
 
 func _init(action: Role, target: Node3D = null, cover := false, point := Vector3.INF):
     role = action
@@ -18,4 +19,4 @@ func _init(action: Role, target: Node3D = null, cover := false, point := Vector3
     waypoint = point
 
 func holds() -> bool:
-    return role in [Role.COVER, Role.HOLD]
+    return role==Role.HOLD or (role==Role.COVER and not waypoint.is_finite())

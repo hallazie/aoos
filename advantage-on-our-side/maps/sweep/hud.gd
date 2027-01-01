@@ -12,6 +12,7 @@ var counts := Label.new()
 var details := Label.new()
 var roles := Label.new()
 var action := Button.new()
+var restart := Button.new()
 
 class Marks extends Control:
     var hud
@@ -34,7 +35,9 @@ var marks := Marks.new()
 func setup(operation, view):
     process_mode = PROCESS_MODE_ALWAYS
     game = operation
-    for squad in game.force.squads: starting_hp.append(squad.members[0].max_health)
+    for side in 2:
+        var squad = game.force.squads.filter(func(s): return s.team==side).front()
+        starting_hp.append(squad.members[0].max_health)
     camera = view
     marks.hud = self
     marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,7 +56,10 @@ func setup(operation, view):
     font.font_names = PackedStringArray(["Microsoft YaHei UI","Noto Sans CJK SC","PingFang SC"])
     panel.theme = Theme.new()
     panel.theme.default_font = font
-    for item in [title,counts,roles,details,action]: list.add_child(item)
+    for item in [title,counts,roles,details,action,restart]: list.add_child(item)
+    restart.text = "重新部署"
+    restart.focus_mode = Control.FOCUS_NONE
+    restart.pressed.connect(game.redeploy)
     title.add_theme_font_size_override("font_size",22)
     roles.add_theme_font_size_override("font_size",14)
     roles.modulate = Color("ffdb88")
@@ -80,6 +86,9 @@ func refresh():
     if covering>0:
         if phase==Phase.RUNNING: title.text = "清剿   /   接敌"
         roles.text = "队长  %02d    掩护  %d    推进  %d" % [team.members.find(team.leader)+1,covering,alive.size()-covering]
+    restart.visible = game.mission.result==game.mission.Result.WON
+    if restart.visible:
+        title.text = "清剿完成   /   " + ("战术暂停" if phase==Phase.PAUSED else "继续搜索")
     if phase==Phase.FINISHED:
         title.text = "清剿   /   " + game.mission.RESULTS[game.mission.result]
     counts.text = "我方  %d 人     敌方  %d 人" % game.force.alive

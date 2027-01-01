@@ -19,9 +19,11 @@ var _pressure := 0.0
 var _rally := Vector3.INF
 var _rally_time := 0.0
 var _rally_cooldown := 0.0
+var _slot_order := []
 
 func reset():
     overwatch.reset()
+    _slot_order.clear()
     memory = Blackboard.new()
     state = State.IDLE
     reason = ""
@@ -36,14 +38,31 @@ func begin(squad):
     var withdrawing = squad.order.task == Task.WITHDRAW
     state = State.WITHDRAWING if withdrawing else State.MOVING
     if squad.order.task == Task.REGROUP: state = State.REGROUPING
-    for u in squad.survivors():
+    _slot_order = squad.survivors()
+    for u in _slot_order:
         u.apply_intent(Intent.new(Role.WITHDRAW if withdrawing else Role.ADVANCE))
+
+# 只交换仍在使用的落点，不重发命令或清空交战状态。
+func _update_slots(alive: Array, terrain, air: bool):
+    if alive == _slot_order: return
+    var previous := _slot_order.filter(func(u): return u in alive)
+    if previous.size() != alive.size(): return
+    var points := previous.map(func(u): return u.destination)
+    for i in alive.size():
+        if alive[i] == previous[i] or air: continue
+        if terrain.route(alive[i].position,points[i]).is_empty(): return
+    for i in alive.size():
+        if alive[i] == previous[i]: continue
+        alive[i].destination = points[i]
+        alive[i].movement.reset()
+    _slot_order = alive.duplicate()
 
 func tick(squad, alive: Array, board, terrain, delta: float):
     var order = squad.order
     memory.observe(alive)
     reason = ""
     if alive.is_empty() or order.task == Task.WITHDRAW: return
+    _update_slots(alive,terrain,squad.profile.air)
     var arrived = alive.all(func(u): return u.position.distance_to(u.destination) < .6)
     var under_fire := memory.nearby_threats > 0
     var targets := memory.assign_targets(alive)
@@ -52,7 +71,7 @@ func tick(squad, alive: Array, board, terrain, delta: float):
     var injured := memory.wounded.any(func(u): return u.health * 2 <= u.max_health)
     var patients := memory.wounded.filter(func(u): return u.organic and u.health * 2 <= u.max_health)
     if not patients.is_empty():
-        var patient = patients.front()
+        var patient = patients.back()
         memory.request_help("重伤，请求医疗", patient.position, board, true)
     elif not memory.supported and overwhelmed:
         memory.request_help("敌众我寡，请求火力", memory.center, board)
@@ -63,20 +82,23 @@ func tick(squad, alive: Array, board, terrain, delta: float):
     _pressure = _pressure + delta if pressured else 0.0
     var delay: float = [4.0, 2.0, 0.0][order.stance]
     var waiting := pressured and not memory.supported and _pressure <= delay
+    var leader = alive.front()
+    var threat = overwatch.choose(memory,leader) if leader.bounding_overwatch else null
+    var spread: bool = threat!=null and under_fire and not transit
     if not transit and not arrived and waiting:
-        overwatch.reset()
+        if spread: overwatch.deploy(alive,threat,terrain)
+        else: overwatch.reset()
         state = State.WAITING
         reason = "遭遇优势敌军" if overwhelmed else ("成员重伤" if injured else "近距离接敌")
         if memory.request.is_empty():
             memory.request_help("推进受阻，请求火力", memory.center, board)
         for u in alive:
-            u.apply_intent(Intent.new(Role.COVER, targets.get(u), true))
+            if spread: overwatch.combat_intent(u,Role.COVER,targets.get(u),terrain)
+            else: u.apply_intent(Intent.new(Role.COVER, targets.get(u), true))
         return
 
-    var leader = squad.leader
     var marching: bool = leader.bounding_overwatch and order.task in [Task.ASSAULT,Task.RECON,Task.MOVE]
-    if marching and not arrived and not memory.contacts.is_empty():
-        var threat = overwatch.choose(memory)
+    if marching and not arrived and threat!=null:
         var closing: bool = not under_fire or overwatch.contact!=null
         if order.task == Task.MOVE:
             # 明确的前往命令只对途中的威胁交替接近，进入射程后继续赶往原落点。
@@ -89,7 +111,8 @@ func tick(squad, alive: Array, board, terrain, delta: float):
             state = State.ENGAGING
             overwatch.engage(alive,threat,terrain,targets)
             return
-    overwatch.reset()
+    if spread: overwatch.deploy(alive,threat,terrain)
+    else: overwatch.reset()
     if not transit and not squad.profile.air and not under_fire and _regroup(alive, terrain, delta):
         return
     _rally = Vector3.INF
@@ -126,6 +149,9 @@ func tick(squad, alive: Array, board, terrain, delta: float):
             role = Role.COVER
         elif not transit and u.position.distance_to(u.destination) < .45:
             role = Role.HOLD
+        if spread:
+            overwatch.combat_intent(u,role,targets.get(u),terrain)
+            continue
         var use_cover := role != Role.ADVANCE and under_fire
         u.apply_intent(Intent.new(role, targets.get(u), use_cover))
 

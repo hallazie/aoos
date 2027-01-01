@@ -30,20 +30,25 @@ func setup(board,objects):
             cars.append(frame)
             navigation.add_box(frame,Vector2(1.33,2.42))
     navigation.rebuild_mesh(board.get_parent().get_node_or_null("Navigation"))
+    var source := 0
     for pair in props:
+        source += 1
         var frame: Transform3D = pair[0]
         for point in pair[1].cover_points():
-            _slot(frame*point.origin,frame*point.peek,point.low,point.lean,frame.basis*point.outward)
+            _slot(frame*point.origin,frame*point.peek,point.low,frame.basis*point.outward,source)
     for frame in cars:
+        source += 1
         for side in [-1.,1.]:
             for low in [false,true]:
                 var origin=(frame*Vector3(side*1.99,0,1.48 if low else -1.47)).slide(Vector3.UP)
                 var peek=origin if low else (frame*Vector3(side*1.99,0,-2.59)).slide(Vector3.UP)
-                _slot(origin,peek,low,-side,frame.basis.x.normalized()*side)
+                _slot(origin,peek,low,frame.basis.x.normalized()*side,source)
 
-func _slot(origin,peek,low,lean,outward):
+func _slot(origin: Vector3,peek: Vector3,low: bool,outward: Vector3,source: int):
     if not clear(origin) or not clear(peek) or not walkable(origin,peek): return
-    slots.append({"low":low,"origin":origin,"peek":peek,"user":null,"lean":lean,"outward":outward})
+    # 正值表示向角色左侧倾斜，按掩位朝向统一墙角和车头的探身方向。
+    var lean := signf((peek-origin).dot(outward.cross(Vector3.UP)))
+    slots.append({"source":source,"low":low,"origin":origin,"peek":peek,"user":null,"lean":lean,"outward":outward})
 
 func clear(p: Vector3) -> bool:
     return navigation.clear(p)
@@ -92,33 +97,14 @@ func reserve(u,slot: Dictionary) -> Dictionary:
     assignments[u]=slot
     return slot
 
-# 直达掩位才能交给 step 移动；探身点要能观察到目标，推进组还要缩短敌我距离。
-func overwatch_slot(u,enemy,advance: bool):
-    var best = null
-    var score := INF
-    var current: float = u.position.distance_to(enemy.position)
-    var limit := 7.0 if advance else 4.0
-    for slot in slots:
-        if slot.user!=null: continue
-        var travel: float = u.position.distance_to(slot.origin)
-        if travel>limit: continue
-        var distance: float = slot.origin.distance_to(enemy.position)
-        if advance and distance>current-1.: continue
-        if not walkable(u.position,slot.origin) or not usable(u,slot,enemy): continue
-        if not u.clear_shot(slot.peek+Vector3.UP*u.eye_height,enemy.get_aim_point()): continue
-        var cost := travel + (distance-current)*(.65 if advance else .15)
-        if u.can_attack_from(slot.peek,enemy): cost -= 3.
-        if cost < score:
-            best = slot
-            score = cost
-    return best
-
-func step(u,slot,dt: float,can_fire: bool,speed: float) -> Vector3:
+func step(u,slot,dt: float,can_fire: bool,speed: float,preaim := false) -> Vector3:
     var goal: Vector3=slot.origin
     slot.wait-=dt
     if slot.phase!="approach":
         slot.hold_remaining=maxf(0.,slot.hold_remaining-dt)
-    if not can_fire and slot.phase in ["expose","fire"]:
+    if preaim and not can_fire and slot.phase=="fire":
+        slot.phase="expose"
+    if not can_fire and not preaim and slot.phase in ["expose","fire"]:
         slot.phase="return"
     if slot.phase=="approach" or slot.phase=="return":
         if u.position.distance_to(goal)<.045:
@@ -127,18 +113,17 @@ func step(u,slot,dt: float,can_fire: bool,speed: float) -> Vector3:
             slot.phase="hide"
             slot.wait=randf_range(.53,1.05)
     elif slot.phase=="hide":
-        if can_fire and slot.wait<=0.:
+        if preaim or (can_fire and slot.wait<=0.):
             slot.phase="expose"
     elif slot.phase=="expose":
-        if u.position.distance_to(slot.peek)<.045 and u.crouch<.01:
+        if can_fire and u.position.distance_to(slot.peek)<.045 and u.cover_ready():
             slot.phase="fire"
             slot.wait=randf_range(.87,1.28)
-    elif slot.phase=="fire" and slot.wait<=0.:
+    elif slot.phase=="fire" and slot.wait<=0. and not preaim:
         slot.phase="return"
     var exposed=slot.phase=="expose" or slot.phase=="fire"
     if exposed: goal=slot.peek
     u.cover_state=slot.phase
-    var tilt=0.
-    if exposed and not slot.low: tilt=slot.lean
+    var tilt: float = slot.lean if exposed and not slot.low else 0.
     u.take_cover(slot.low and slot.phase=="hide",tilt)
     return (goal-u.position).limit_length(speed*dt)/dt

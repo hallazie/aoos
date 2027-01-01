@@ -122,14 +122,20 @@ func primary():
             orders.commit()
             _phase(Phase.RUNNING)
         Phase.FINISHED:
-            if get_tree().current_scene == self:
-                get_tree().reload_current_scene()
-            else:
-                redeploy_requested.emit()
+            redeploy()
+
+func redeploy():
+    if get_tree().current_scene == self:
+        get_tree().reload_current_scene()
+    else:
+        redeploy_requested.emit()
+
+func _should_finish() -> bool:
+    return mission.result != Runtime.Missions.Result.RUNNING
 
 func _physics_process(delta):
     if clock.phase != Phase.RUNNING or not runtime.step(clock,delta): return
-    if mission.result != Runtime.Missions.Result.RUNNING:
+    if _should_finish():
         clock.restore()
         _phase(Phase.FINISHED)
     else:

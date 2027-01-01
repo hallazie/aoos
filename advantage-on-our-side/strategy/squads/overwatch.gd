@@ -3,12 +3,18 @@ extends RefCounted
 
 const Intent = preload("res://strategy/squads/member_intent.gd")
 const Role = Intent.Role
+var captain := preload("res://strategy/squads/squad_captain.gd").new()
 var contact
 var moving := {}
 var support := []
 var handoffs := 0
+var _nearby
+var _deploying := {}
 
 func reset():
+    captain.reset()
+    _nearby = null
+    _deploying.clear()
     contact = null
     moving.clear()
     support.clear()
@@ -24,7 +30,8 @@ func follow(leader, alive: Array, goal: Vector3, terrain):
     for i in range(1,alive.size()):
         var u = alive[i]
         var row := ceili(i*.5)
-        var offset := lateral*(1. if i%2 else -1.) - forward*(1.1*row)
+        var depth := 1.1*row + (.45 if i%2==0 else 0.)
+        var offset := lateral*(1. if i%2 else -1.) - forward*depth
         var point: Vector3 = leader.position+offset
         if not terrain.clear(point) or not terrain.walkable(leader.position,point):
             point = leader.position
@@ -36,28 +43,49 @@ func follow(leader, alive: Array, goal: Vector3, terrain):
     var next := goal if not leader.destination.is_equal_approx(goal) else Vector3.INF
     leader.apply_intent(Intent.new(Role.HOLD if wait else Role.ADVANCE,null,false,next))
 
-func choose(memory):
-    if is_instance_valid(contact) and contact in memory.contacts: return contact
-    var closest = null
-    var best := INF
-    for enemy in memory.contacts:
-        var distance: float = memory.center.distance_squared_to(enemy.position)
-        if distance < best:
-            best = distance
-            closest = enemy
-    return closest
+func choose(memory, leader):
+    return captain.choose(memory,contact if contact!=null else _nearby,leader)
+
+# 近距离突然接敌时先横向展开一次，之后仍由原命令控制轮换、压制和推进。
+func deploy(alive: Array, enemy, terrain):
+    if _nearby==enemy and not captain.needs_plan(alive):
+        if captain.leader.position.distance_to(captain.anchor)>2.:
+            captain.prepare(alive,enemy,terrain)
+            for u in alive:
+                if captain.in_rear(u): _deploying[u] = captain.plan(u,enemy,terrain,false)
+        return
+    reset()
+    _nearby = enemy
+    captain.prepare(alive,enemy,terrain)
+    for u in alive:
+        _deploying[u] = captain.plan(u,enemy,terrain,false)
+
+func combat_intent(u,role,focus,terrain):
+    if captain.in_rear(u): role = Role.COVER
+    var slot = terrain.assignments.get(u)
+    var point: Vector3 = _deploying.get(u,Vector3.INF)
+    if point.is_finite():
+        var ready: bool = slot.phase!="approach" if slot!=null else u.position.distance_to(point)<.35
+        if ready or u.path_blocked:
+            _deploying.erase(u)
+            point = Vector3.INF
+    var keep: bool = slot!=null and (point.is_finite() or role!=Role.ADVANCE)
+    if role==Role.HOLD and point.is_finite(): role = Role.COVER
+    u.apply_intent(Intent.new(role,focus if focus!=null else _nearby,keep,point))
 
 func engage(alive: Array, enemy, terrain, targets: Dictionary):
-    if not is_instance_valid(contact) or contact!=enemy:
+    if not is_instance_valid(contact) or contact!=enemy or captain.needs_plan(alive):
         reset()
         contact = enemy
+        captain.prepare(alive,enemy,terrain)
+        var solo: bool = alive.size()==1 or captain.in_rear(alive[1])
         for i in alive.size():
             var u = alive[i]
-            if i%2==1 or alive.size()==1:
+            if not captain.in_rear(u) and (i%2==1 or solo):
                 _advance(u,terrain)
             else:
                 support.append(u)
-                _cover(u,terrain,true)
+        for u in support: captain.plan(u,enemy,terrain,false)
     for u in moving.keys():
         if u.dead:
             moving.erase(u)
@@ -65,22 +93,29 @@ func engage(alive: Array, enemy, terrain, targets: Dictionary):
         var slot = terrain.assignments.get(u)
         var ready: bool = slot!=null and slot.phase!="approach"
         if slot==null:
-            ready = u.position.distance_to(moving[u])<.6 or (targets.has(u) and u.can_attack_from(u.position,targets[u]))
+            ready = u.position.distance_to(moving[u])<.03 or u.path_blocked
         if ready:
             moving.erase(u)
-            _cover(u,terrain,false)
+            captain.goals[u] = u.position
     for u in alive:
         if not moving.has(u):
             var slot = terrain.assignments.get(u)
-            u.apply_intent(Intent.new(Role.COVER,targets.get(u,enemy),slot!=null))
+            var order := Intent.new(Role.COVER,targets.get(u,enemy),slot!=null)
+            if slot==null and u.position.distance_to(captain.goals[u])>.35 and not u.path_blocked:
+                order.waypoint = captain.goals[u]
+            order.preaim = slot!=null and not moving.is_empty()
+            u.apply_intent(order)
     if not moving.is_empty(): return
     # 等待现有掩护组落位；已能射击的成员继续压制，缺员时由幸存者补位。
     var next := []
     for u in alive:
         var slot = terrain.assignments.get(u)
         if slot!=null and slot.phase=="approach": return
+        if slot==null and u.intent.waypoint.is_finite(): return
+        if captain.in_rear(u): continue
         var firing_point: Vector3 = slot.peek if slot!=null else u.position
-        if not targets.has(u) or not u.can_attack_from(firing_point,targets[u]):
+        var separated: bool = u.position.distance_to(alive.front().position)>captain.RADIUS
+        if separated or not targets.has(u) or not u.can_attack_from(firing_point,targets[u]):
             next.append(u)
     if next.is_empty(): return
     var group := next.filter(func(u): return u in support)
@@ -88,24 +123,13 @@ func engage(alive: Array, enemy, terrain, targets: Dictionary):
     group.resize(mini(group.size(),ceili(alive.size()*.5)))
     support = alive.filter(func(u): return u not in group)
     handoffs += 1
+    captain.prepare(alive,enemy,terrain)
     for u in group: _advance(u,terrain)
-
-func _cover(u,terrain,seek: bool):
-    if seek and not terrain.assignments.has(u):
-        var slot = terrain.overwatch_slot(u,contact,false)
-        if slot!=null: u.occupy_cover(slot)
-    u.apply_intent(Intent.new(Role.COVER,contact,terrain.assignments.has(u)))
+    for u in support:
+        if captain.in_rear(u): captain.plan(u,enemy,terrain,false)
+        if terrain.assignments.has(u): u.intent.preaim = true
 
 func _advance(u,terrain):
-    var slot = terrain.overwatch_slot(u,contact,true)
-    if slot!=null:
-        u.occupy_cover(slot)
-        moving[u] = slot.origin
-        u.apply_intent(Intent.new(Role.ADVANCE,contact,true,slot.origin))
-        return
-    # 无法直达更近的掩体时只沿可走路径前进一段，下一组到位后再选点。
-    var route: Array = terrain.route(u.position,contact.position)
-    var goal: Vector3 = u.position
-    if not route.is_empty(): goal = goal.move_toward(route.front(),4.)
+    var goal := captain.plan(u,contact,terrain,true)
     moving[u] = goal
-    u.apply_intent(Intent.new(Role.ADVANCE,contact,false,goal))
+    u.apply_intent(Intent.new(Role.ADVANCE,contact,terrain.assignments.has(u),goal))

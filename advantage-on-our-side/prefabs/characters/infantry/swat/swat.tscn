@@ -4,6 +4,11 @@
 [ext_resource type="ArrayMesh" path="res://prefabs/characters/infantry/swat/swat.res" id="2_bkumy"]
 [ext_resource type="PackedScene" path="res://prefabs/characters/infantry/swat/rifle.tscn" id="3_a3x53"]
 
+[ext_resource type="Shader" path="res://shaders/swat.gdshader" id="toon"]
+
+[sub_resource type="ShaderMaterial" id="Uniform"]
+shader = ExtResource("toon")
+
 [sub_resource type="Skin" id="Skin_nt72i"]
 bind_count = 18
 bind/0/name = &""
@@ -608,6 +613,7 @@ metadata/hit_boxes = {
 }
 
 [node name="Soldier" type="MeshInstance3D" parent="Skeleton3D" unique_id=449989002]
+material_override = SubResource("Uniform")
 mesh = ExtResource("2_bkumy")
 skin = SubResource("Skin_nt72i")
 skeleton = NodePath("..")

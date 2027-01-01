@@ -108,10 +108,15 @@ func check():
     assert(op.issue(0,Task.GUARD,0))
     assert(op.cancel(6))
     var patient = a.members[0]
+    var front = patient.destination
+    var rear = a.members[1].destination
+    var guard = a.order
     patient.take_damage(65)
     for u in squads[1].members: u.position = patient.position + Vector3(0,0,2)
     assert(op.issue(1,Task.SUPPORT,0))
     await frames(20)
+    assert(a.order == guard and a.leader == a.members[1])
+    assert(patient.destination == rear and a.leader.destination == front)
     assert(brain.memory.supported and brain.memory.needs_medic)
     assert(brain.memory.request.contains("医疗"))
     for u in squads[6].members: u.position = patient.position + Vector3(0,0,-2)
@@ -121,5 +126,9 @@ func check():
     assert(patient.health == 70 and not brain.memory.needs_medic)
     assert(brain.memory.request.is_empty())
     print("PASS medical request persists through fire support until treated")
+    patient.heal(100)
+    await frames(20)
+    assert(a.leader == patient and patient.destination == front and a.order == guard)
+    print("PASS wounded member exchanges slots and recovers without replacing order")
     op.free()
     quit()

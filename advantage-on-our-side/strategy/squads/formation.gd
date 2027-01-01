@@ -27,8 +27,11 @@ static func plan(squad, board, terrain, occupied: Array, assist: Vector3) -> Dic
             var u = alive[i]
             var row := floori(i / 3.0)
             var width := mini(3, alive.size()-row*3)
-            var flank := float(i%3) - (width-1)*.5
-            var p := anchor + lateral*flank*spacing - forward*(row+.4*absf(flank))*spacing
+            # 每排先排中锋，再排两翼，错开纵深使双人队也有前后之分。
+            var column := i%3
+            var flank: float = [0.,-1.,1.][column] if width == 3 else column - (width-1)*.5
+            var depth := row + .4*absf(flank) + (.25 if column == width-1 and width > 1 else 0.)
+            var p := anchor + lateral*flank*spacing - forward*depth*spacing
             if board.at(p) != order.region: break
             if occupied.any(func(other): return other.distance_to(p) < .85): break
             if not squad.profile.air and (not terrain.clear(p) or terrain.route(u.position,p).is_empty()): break

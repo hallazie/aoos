@@ -244,8 +244,8 @@ func _tower(x,z):
 
 func _barricade(point: Vector3, along_z: bool):
     var rot := Basis(Vector3.UP,PI/2 if along_z else 0.)
-    _block("Barricade",point.x,point.z,.55 if along_z else 3.4,1.18,3.4 if along_z else .55)
+    _block("Barricade",point.x,point.z,.55 if along_z else 3.4,.90,3.4 if along_z else .55)
     _box(point+Vector3.UP*.22,Vector3(3.4,.44,.55),"928775",rot)
-    _box(point+Vector3.UP*.79,Vector3(3.4,.78,.33),"c7b89e",rot)
+    _box(point+Vector3.UP*.65,Vector3(3.4,.50,.33),"c7b89e",rot)
     for i in 4:
-        _box(point+rot.x*(i-1.5)*.87+Vector3.UP*1.05,Vector3(.41,.21,.35),"b17435",rot)
+        _box(point+rot.x*(i-1.5)*.87+Vector3.UP*.79,Vector3(.41,.16,.35),"b17435",rot)

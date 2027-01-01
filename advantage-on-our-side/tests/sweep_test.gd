@@ -1,5 +1,5 @@
 extends SceneTree
-## 验证清剿场景的搜索记忆、独立部署、生命值、暂停和全歼结算。
+## 验证清剿场景的搜索记忆、巡逻编制、暂停、胜后搜索和失败结算。
 
 const Scene = preload("res://demos/sweep.tscn")
 
@@ -50,7 +50,13 @@ func check():
     var game = Scene.instantiate()
     root.add_child(game)
     await process_frame
-    assert(game.force.alive==[6,6])
+    assert(game.force.alive==[6,12])
+    var patrols = game.force.squads.slice(2)
+    assert(patrols.map(func(s): return s.members.size())==[1,1,2,2])
+    var starts := {}
+    for squad in patrols:
+        for point in squad.brain.route: assert(game.terrain.clear(point),str(point))
+        for u in squad.members: starts[u] = u.position
     for u in game.force.units:
         assert(u.health==u.max_health and u.health==(200 if u.team==0 else 50))
         assert(game.terrain.clear(u.position))
@@ -61,27 +67,38 @@ func check():
     for i in 60: await physics_frame
     # 队长可能留在后方提供掩护，检查推进组是否已出发。
     assert(range(team.members.size()).any(func(i): return team.members[i].position.distance_to(start[i])>.2))
+    for u in starts: assert(u.position.distance_to(starts[u])>.2,str(u.position))
     game.primary()
-    var frozen = team.members.map(func(u): return u.position)
+    var frozen = game.force.units.map(func(u): return u.position)
     var time = game.clock.elapsed
     var search_time = team.brain._elapsed
     for i in 15: await process_frame
     assert(team.brain._elapsed==search_time)
-    assert(team.members.map(func(u): return u.position)==frozen and game.clock.elapsed==time)
+    assert(game.force.units.map(func(u): return u.position)==frozen and game.clock.elapsed==time)
     game.primary()
     for i in 10800:
         await physics_frame
-        if game.clock.phase==game.Phase.FINISHED: break
+        if game.mission.result!=game.mission.Result.RUNNING: break
     assert(team.order.status==game.Orders.Order.Status.COMPLETED)
     assert(game.mission.result==game.mission.Result.WON)
     assert(game.force.alive[1]==0 and team.brain.scanned>0)
     print("PASS SWAT sweep ",game.clock.elapsed," s, survivors ",game.force.alive)
+    assert(game.clock.phase==game.Phase.RUNNING and not paused and game.hud.restart.visible)
+    time = game.clock.elapsed
+    search_time = team.brain._elapsed
+    for i in 60: await physics_frame
+    assert(game.clock.elapsed>time and team.brain._elapsed>search_time)
+    game.primary()
+    assert(paused)
+    game.primary()
+    assert(not paused and game.mission.result==game.mission.Result.WON)
+    print("PASS patrols, continued search and pause after victory")
     game.free()
     assert(not paused)
     var retry = Scene.instantiate()
     root.add_child(retry)
     await process_frame
-    assert(retry.force.alive==[6,6] and retry.clock.phase==retry.Phase.DEPLOYMENT)
+    assert(retry.force.alive==[6,12] and retry.clock.phase==retry.Phase.DEPLOYMENT)
     retry.primary()
     for member in retry.force.squads[0].members:
         member.take_damage(member.health)
