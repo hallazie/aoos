@@ -24,10 +24,13 @@ func deploy(arena, terrain, profiles: Array[Squad.Profile]):
                     var heading: float = angle + TAU*k/spec.size + randf_range(-.22,.22)
                     _add_member(arena,terrain,squad,_member_position(center,heading,spec.air,terrain))
 
+func _create_member(squad: Squad):
+    return squad.profile.create_unit(squad.team)
+
 func _add_member(arena, terrain, squad: Squad, point: Vector3):
     var spec := squad.profile
     var side := squad.team
-    var u = spec.create_unit(side)
+    var u = _create_member(squad)
     u.squad = squad
     u.position = point
     u.rotation.y = (PI*.5 if side else -PI*.5) + randf_range(-.85,.85)

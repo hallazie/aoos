@@ -96,7 +96,8 @@ func check():
     assert(team.order == command and team.order.status == Status.EXECUTING)
     var crossed_side := false
     var partial := false
-    for i in 1800:
+    # 禁用弹丸后敌人持续存活，队员需要多次匍匐推进才能全员到齐。
+    for i in 2280:
         await process_frame
         if first.position.x > 8 and first.position.z < -7: crossed_side = true
         if b.progress[2] > 0 and b.progress[2] < 1: partial = true

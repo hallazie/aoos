@@ -1,5 +1,5 @@
 extends SceneTree
-## 检查 SWAT 射程外警戒、掩体预订、按到位换组、跟随与队长顺位接替。
+## 检查 SWAT 射程外警戒、掩体预订、到位与超时换组、跟随与队长顺位接替。
 
 const Scene = preload("res://demos/sweep.tscn")
 const Role = preload("res://strategy/squads/member_intent.gd").Role
@@ -70,7 +70,7 @@ func check_spread():
     var axis: Vector3 = squad.leader.position.direction_to(enemy.position)
     assert(axis.dot(wounded.position-squad.leader.position)<-1.)
     assert(wounded.intent.role==Role.COVER)
-    tactics.engage(ranked,enemy,terrain,{})
+    tactics.engage(ranked,enemy,terrain,0.,{})
     assert(wounded in tactics.support and alive[1] in tactics.support)
     wounded.heal(100)
     alive[1].heal(100)
@@ -85,6 +85,12 @@ func check_spread():
 
 func check():
     await check_spread()
+    await check_handoff(true)
+    await check_handoff(false)
+    quit()
+
+func check_handoff(timeout: bool):
+    shots = 0
     seed(451)
     var op = Scene.instantiate()
     root.add_child(op)
@@ -97,6 +103,9 @@ func check():
     for u in op.force.units:
         u.spawn_projectiles = false
         if u.team==0: u.fired.connect(func(_pose): shots+=1)
+    # 隔离首个接触目标，侧移或包抄时不让远处巡逻队提前进入脱战测试。
+    for u in team.members:
+        u.configure_battle(team.members+[enemy],op.terrain,u._speed,u._interval)
     op.primary()
     await frames(16)
     assert(tactics.contact==enemy and shots==0)
@@ -110,9 +119,10 @@ func check():
     var slot = op.terrain.assignments[scout]
     assert(slot.origin.distance_to(enemy.position)<scout.position.distance_to(enemy.position))
     assert(slot.user==scout and slot.phase=="approach")
-    # 暂停前组一名成员的移动，验证交接不由固定计时器触发。
-    scout.set_physics_process(false)
-    await frames(180)
+    # 冻结一名推进队员，验证超时前保留掩位，超时后原地掩护。
+    if timeout: scout.set_physics_process(false)
+    assert(tactics._remaining[scout]>=2. and tactics._remaining[scout]<=3.)
+    await frames(110 if timeout else 45)
     assert(tactics.handoffs==0 and scout in tactics.moving)
     assert(rear.all(func(u): return u.aiming or u.cover_state=="approach"))
     var sources := {}
@@ -121,13 +131,19 @@ func check():
         if assigned==null: continue
         assert(not sources.has(assigned.source))
         sources[assigned.source] = true
-    scout.set_physics_process(true)
-    for i in 240:
+    for i in 150:
         await physics_frame
         if tactics.handoffs>0: break
-    assert(tactics.handoffs==1 and slot.phase!="approach")
+    assert(tactics.handoffs==1)
+    if timeout:
+        assert(slot.user!=scout and not op.terrain.assignments.has(scout))
+        assert(scout not in tactics.moving and not scout.intent.waypoint.is_finite())
+        assert(tactics.captain.goals[scout]==scout.position)
+        print("PASS timeout cancels movement and releases cover before handoff")
+        op.free()
+        return
+    assert(slot.phase!="approach" and scout.intent.preaim)
     assert(first.all(func(u): return u.intent.role==Role.COVER))
-    assert(scout.intent.preaim)
     assert(rear.any(func(u): return u.intent.role==Role.ADVANCE))
     await frames(160)
     assert(shots>0)
@@ -153,4 +169,3 @@ func check():
     assert(team.leader==null)
     print("PASS leader follow, casualty succession and order continuity")
     op.free()
-    quit()

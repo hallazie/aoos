@@ -10,6 +10,7 @@ var starting_hp := []
 var title := Label.new()
 var counts := Label.new()
 var details := Label.new()
+var medical := Label.new()
 var roles := Label.new()
 var action := Button.new()
 var restart := Button.new()
@@ -25,6 +26,9 @@ class Marks extends Control:
                 draw_polyline(PackedVector2Array([xy+Vector2(-7,-7),xy+Vector2(0,-12),xy+Vector2(7,-7)]),Color("ffcf4a"),3.,true)
             if unit.team==0 and unit.intent and unit.intent.role==Role.COVER:
                 draw_rect(Rect2(xy+Vector2(-19,-3),Vector2(4,6)),Color("ffc753"))
+            if unit==hud.game.force.squads[0].brain.medic:
+                draw_rect(Rect2(xy+Vector2(17,-2),Vector2(10,4)),Color("92ffb8"))
+                draw_rect(Rect2(xy+Vector2(20,-5),Vector2(4,10)),Color("92ffb8"))
             var tint := Color("ff7759") if unit.team else Color("55ffe1")
             draw_rect(Rect2(xy-Vector2(14,3),Vector2(28,6)),Color("19252b"))
             draw_rect(Rect2(xy-Vector2(13,2),Vector2(26.*unit.health/unit.max_health,4)),tint)
@@ -56,12 +60,14 @@ func setup(operation, view):
     font.font_names = PackedStringArray(["Microsoft YaHei UI","Noto Sans CJK SC","PingFang SC"])
     panel.theme = Theme.new()
     panel.theme.default_font = font
-    for item in [title,counts,roles,details,action,restart]: list.add_child(item)
+    for item in [title,counts,roles,medical,details,action,restart]: list.add_child(item)
     restart.text = "重新部署"
     restart.focus_mode = Control.FOCUS_NONE
     restart.pressed.connect(game.redeploy)
     title.add_theme_font_size_override("font_size",22)
     roles.add_theme_font_size_override("font_size",14)
+    medical.modulate = Color("92ffb8")
+    medical.add_theme_font_size_override("font_size",15)
     roles.modulate = Color("ffdb88")
     title.modulate = Color("8cf2df")
     details.add_theme_font_size_override("font_size",14)
@@ -86,9 +92,20 @@ func refresh():
     if covering>0:
         if phase==Phase.RUNNING: title.text = "清剿   /   接敌"
         roles.text = "队长  %02d    掩护  %d    推进  %d" % [team.members.find(team.leader)+1,covering,alive.size()-covering]
+    var medic = team.brain.medic
+    medical.text = "医疗兵阵亡" if medic.dead else "急救包  ×%d" % medic.kits
+    if medic.patient!=null and not medic.dead:
+        var status := "前往救护"
+        if medic.intent.aid!=medic.Intent.Aid.NONE:
+            status = "自救" if medic.patient==medic else "包扎"
+            status += "  %d%%" % int(100.*medic.elapsed/medic.DURATION)
+        medical.text += "    "+status
+        roles.text = "小队待命    伤员  %02d" % (team.members.find(medic.patient)+1)
     restart.visible = game.mission.result==game.mission.Result.WON
     if restart.visible:
         title.text = "清剿完成   /   " + ("战术暂停" if phase==Phase.PAUSED else "继续搜索")
+    if phase==Phase.RUNNING and medic.patient!=null and not medic.dead:
+        title.text = ("清剿完成" if restart.visible else "清剿")+"   /   救护中"
     if phase==Phase.FINISHED:
         title.text = "清剿   /   " + game.mission.RESULTS[game.mission.result]
     counts.text = "我方  %d 人     敌方  %d 人" % game.force.alive

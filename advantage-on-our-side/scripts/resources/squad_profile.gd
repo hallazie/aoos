@@ -7,7 +7,7 @@ class_name SquadProfile
 @export_range(1,100) var groups := 1
 @export_range(1,100) var size := 3
 @export_range(0.01,100.0) var speed := 2.15
-@export_range(0.01,60.0) var interval := .53
+@export_range(0.01,60.0) var interval := .1
 @export_range(0.01,10.0) var vision := 1.0
 @export_enum("none", "scout", "medic", "supply") var skill := "none"
 @export var air := false

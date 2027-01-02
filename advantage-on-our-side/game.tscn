@@ -1,10 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://sbqkt223yiha"]
 
-[ext_resource type="Script" path="res://scripts/system/game_manager.gd" id="game"]
-[ext_resource type="PackedScene" path="res://maps/industrial_park/industrial_park.tscn" id="park"]
+[ext_resource type="Script" uid="uid://b4n6kg5psdetg" path="res://scripts/system/game_manager.gd" id="game"]
 
-[node name="Game" type="Node"]
+[node name="Game" type="Node" unique_id=1750049985]
 script = ExtResource("game")
-initial_operation = ExtResource("park")
 
-[node name="Scene" type="Node" parent="."]
+[node name="Scene" type="Node" parent="." unique_id=609504666]

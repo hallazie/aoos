@@ -56,6 +56,7 @@ game.tscn · Game
 | 模块 | 输入与输出 |
 | --- | --- |
 | [Formation](../strategy/squads/formation.gd) | 以接近方向为轴，每排至多三人，侧翼稍后。驻守加宽、集结收紧、航空加大间隔。检查整组落点在区内、地面路径可达且不占其他队目标，再统一派发 |
+| [Firefight](../strategy/squads/firefight.gd) | 使用小队共享目视记录和个人射界比较火力，分配有效掩位、原地侧移或侧翼路点。Overwatch 负责在交替推进和交火分工之间切换 |
 | [SquadBlackboard](../strategy/squads/squad_blackboard.gd) | 汇总存活者的实际目视记录、伤员、队形半径和支援状态。可见目标按距离、伤势和观察人数评分，已分配火力足够时优先其他目标。射击仍由成员验证个人视线与射程 |
 | [SquadBrain](../strategy/squads/squad_brain.gd) | 根据命令、倾向和快照选择推进、等待、交战、重组、争夺、守备或撤退。输出原因、请求和成员意图 |
 | [SquadCaptain](../strategy/squads/squad_captain.gd) | 由各队的 Overwatch 持有。基于共享敌情、在任队长位置和地形规划横向间距，按障碍物分配掩位。近距离接敌先展开，再按任务轮换。交替推进每次换组刷新落点 |

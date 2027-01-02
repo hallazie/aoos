@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://prefabs/characters/infantry/swat/swat.tscn" id="1"]
+[ext_resource type="Shader" path="res://shaders/swat.gdshader" id="2"]
+[ext_resource type="Script" path="res://scripts/characters/infantry/medic.gd" id="3"]
+[ext_resource type="PackedScene" path="res://prefabs/first_aid_kit.tscn" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Uniform"]
+shader = ExtResource("2")
+shader_parameter/medic = true
+
+[node name="Medic" instance=ExtResource("1")]
+script = ExtResource("3")
+
+[node name="Soldier" parent="Skeleton3D" index="0"]
+material_override = SubResource("Uniform")
+
+[node name="Pack" type="BoneAttachment3D" parent="Skeleton3D"]
+bone_name = "Spine"
+bone_idx = 7
+
+[node name="Kit" parent="Skeleton3D/Pack" instance=ExtResource("4")]
+position = Vector3(0, 0.29, 0.18)
+rotation = Vector3(1.5708, 0, 0)
+scale = Vector3(0.56, 0.56, 0.56)

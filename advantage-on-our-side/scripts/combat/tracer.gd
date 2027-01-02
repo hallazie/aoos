@@ -1,6 +1,7 @@
 extends Node3D
 ## 模拟曳光弹飞行，每个物理帧沿弹头经过的完整线段检测命中。
 
+const Effect = preload("res://scripts/combat/shot_effect.gd")
 const LAYER_A = 1 << 16
 const LAYER_B = 1 << 17
 const COVER = 1 << 19
@@ -49,6 +50,16 @@ func _streak(radius: float, color: Color, energy: float):
     line.rotation.x = -PI/2
     trail.add_child(line)
 
+static func hit_cover(parent: Node, hit: Dictionary, direction: Vector3):
+    var body: StaticBody3D = hit.collider
+    var cover := body.get_parent()
+    var normal: Vector3 = hit.normal
+    if normal.is_zero_approx(): normal = -direction
+    var metal: bool = cover.is_metal_surface()
+    Effect.spawn(parent,Effect.Kind.METAL if metal else Effect.Kind.DUST,
+        hit.position+normal*.055,normal)
+    cover.bullet_hit(body.name,hit.position,direction)
+
 func _physics_process(dt: float):
     var step := dt * speed
     if stopped:
@@ -61,11 +72,17 @@ func _physics_process(dt: float):
         if hit:
             next = global_position.distance_to(hit.position)
             if hit.collider is StaticBody3D:
-                hit.collider.get_parent().bullet_hit(hit.collider.name,hit.position,-global_basis.z)
+                hit_cover(get_parent(),hit,-global_basis.z)
             else:
                 var area: Area3D = hit.collider
                 var zone = area.shape_owner_get_owner(area.shape_find_owner(hit.shape))
-                area.get_parent().take_damage(damage,hit.position,-global_basis.z*23.,String(zone.name))
+                var target := area.get_parent()
+                if damage>0 and not target.dead:
+                    if target.get("organic"):
+                        Effect.spawn(get_parent(),Effect.Kind.BLOOD,hit.position,-global_basis.z,target.global_position.y)
+                    else:
+                        Effect.spawn(get_parent(),Effect.Kind.METAL,hit.position,hit.normal if hit.normal else global_basis.z)
+                target.take_damage(damage,hit.position,-global_basis.z*23.,String(zone.name))
             stopped = true
         distance = next
         stopped = stopped or distance >= max_distance

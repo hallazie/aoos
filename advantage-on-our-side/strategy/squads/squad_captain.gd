@@ -85,6 +85,7 @@ func _cost(u, point: Vector3, terrain) -> float:
 func _cover_slot(u,enemy,advance: bool,terrain):
     var best = null
     var score := INF
+    var firing := false
     var current: float = u.position.distance_to(enemy.position)
     var limit := 7.0 if advance else 4.0
     var occupied := {}
@@ -101,8 +102,9 @@ func _cover_slot(u,enemy,advance: bool,terrain):
         if not u.clear_shot(slot.peek+Vector3.UP*u.eye_height,enemy.get_aim_point()): continue
         var spacing := maxf(_cost(u,slot.origin,terrain),_cost(u,slot.peek,terrain))
         var cost := travel + (distance-current)*(.65 if advance else .15) + spacing
-        if u.can_attack_from(slot.peek,enemy): cost -= 3.
-        if cost < score:
+        var can_fire: bool = terrain.firing_slot(u,slot,enemy)
+        if cost<INF and ((can_fire and not firing) or (can_fire==firing and cost<score)):
+            firing = can_fire
             best = slot
             score = cost
     return best

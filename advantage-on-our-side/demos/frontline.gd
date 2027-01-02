@@ -4,13 +4,16 @@ extends Node3D
 @onready var field=$Battlefield
 @onready var spawns=[$SpawnA,$SpawnB]
 var cover=preload("res://scripts/combat/cover_tactics.gd").new()
+const Firefight = preload("res://strategy/squads/firefight.gd")
+const Intent = preload("res://strategy/squads/member_intent.gd")
+var _decision := 0.
 const GREEN = preload("res://prefabs/characters/infantry/swat/swat.tscn")
 const RED = preload("res://prefabs/characters/infantry/swat/swat_red.tscn")
 const COLORS = ["b9d87d","ff7862"]
 @export_range(.2,10.,.1) var spawn_interval := 1.3
 @export_range(1,100) var team_limit := 20
 @export_range(.5,3.,.1) var move_speed := 2.15
-@export_range(.2,2.,.05) var shot_interval := .53
+@export_range(.1,2.,.05) var shot_interval := .1
 @export_range(1.,200.) var bullet_speed := 38.
 @onready var objectives=[$SpawnA/Cube,$SpawnB/Cube]
 var winner:=-1
@@ -80,7 +83,32 @@ func _on_death(u):
     troops.erase(u)
 
 
+# 演示中的散兵没有小队，按各自目视到的敌人和附近能参战的友军估算火力。
+func _open_fire_orders():
+    for u in troops:
+        if not u.objective or (u.intent and not u.intent.hold_fire_position): continue
+        var enemy = u.opponent
+        if u._slot!=null or not is_instance_valid(enemy) or enemy.dead or not u.can_attack_from(u.position,enemy) or u.can_attack_from(u.position,u.objective):
+            if u.intent: u.intent = null
+            continue
+        var ours := 0.
+        var theirs := 0.
+        for ally in troops:
+            if ally.team==u.team and ally.position.distance_to(u.position)<=8. and enemy in ally.sensor.visible and ally.can_attack_from(ally.position,enemy):
+                ours += Firefight.power(ally)
+        for other in u.sensor.visible:
+            if not other.dead and other.can_attack_from(other.position,u):
+                theirs += Firefight.power(other)
+        var order := Intent.new(Intent.Role.COVER,enemy,true)
+        order.hold_fire_position = true
+        order.pace = ours>theirs
+        u.apply_intent(order)
+
 func _physics_process(dt):
+    _decision-=dt
+    if _decision<=0.:
+        _decision=.2
+        _open_fire_orders()
     elapsed+=dt
     timer-=dt
     if timer<=0:

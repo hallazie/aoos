@@ -5,8 +5,6 @@ extends Node3D
 var camera := Camera3D.new()
 var elapsed := 0.
 var manual := false
-var cooldown := 0.
-var flash := MeshInstance3D.new()
 var status := Label.new()
 
 func _ready():
@@ -54,16 +52,6 @@ func _ready():
                 line.position=Vector3(0,.001,i)
             line.material_override=material("465c64")
             add_child(line)
-    flash.mesh=SphereMesh.new()
-    flash.scale=Vector3(.17,.17,.39)
-    flash.position.z=-.12
-    flash.material_override=material("ffda80")
-    flash.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    flash.hide()
-    unit.muzzle.add_child(flash)
-    unit.fired.connect(func(_pose):
-        flash.show()
-        get_tree().create_timer(.058).timeout.connect(flash.hide))
     status.position=Vector2(24,22)
     status.add_theme_font_size_override("font_size",19)
     add_child(status)
@@ -86,7 +74,6 @@ func _input(event):
 
 func _process(dt):
     elapsed+=dt
-    cooldown-=dt
     var v=Vector3.ZERO
     var aim=Vector3.FORWARD
     var raised=true
@@ -100,7 +87,7 @@ func _process(dt):
         var point=Plane(Vector3.UP,.9).intersects_ray(camera.project_ray_origin(mouse),camera.project_ray_normal(mouse))
         if point: aim=(point-unit.position).slide(Vector3.UP)
         firing=Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-        status.text="MANUAL    /    WASD move    •    Mouse aim    •    Click fire    •    Tab auto"
+        status.text="MANUAL    /    WASD move    •    Mouse aim    •    Hold LMB to fire    •    Tab auto"
     else:
         var t=fmod(elapsed,10.)
         raised=t>=2.
@@ -114,6 +101,4 @@ func _process(dt):
         status.text="AUTO    /    %s    •    Tab manual    •    Wheel zoom" % ("MOVE + AIM + FIRE" if raised else "IDLE")
     camera.position=unit.position+Vector3(4,2.9,-5)
     unit.set_motion(v,aim,raised)
-    if firing and cooldown<=0:
-        unit.shoot()
-        cooldown=.38
+    unit.trigger_held=firing

@@ -7,9 +7,13 @@ const Stance = Order.Stance
 const Intent = preload("res://strategy/squads/member_intent.gd")
 const Role = Intent.Role
 const Blackboard = preload("res://strategy/squads/squad_blackboard.gd")
-enum State { IDLE, MOVING, ENGAGING, WAITING, REGROUPING, SECURING, DEFENDING, WORKING, WITHDRAWING }
-const STATES = ["待命", "推进", "交战", "等待支援", "重新集结", "争夺", "守备", "执行任务", "撤退"]
+enum State { IDLE, MOVING, ENGAGING, WAITING, REGROUPING, SECURING, DEFENDING, WORKING, WITHDRAWING, PATROLLING, SEARCHING }
+const STATES = ["待命", "推进", "交战", "等待支援", "重新集结", "争夺", "守备", "执行任务", "撤退", "列队巡逻", "警戒搜索"]
 
+const SEARCH_SECONDS := 10.
+var _search_time := 0.
+var _search_point := Vector3.INF
+var _scan := preload("res://strategy/squads/march_scan.gd").new()
 var overwatch := preload("res://strategy/squads/overwatch.gd").new()
 var memory := Blackboard.new()
 var state := State.IDLE
@@ -22,6 +26,9 @@ var _rally_cooldown := 0.0
 var _slot_order := []
 
 func reset():
+    _search_time = 0.
+    _search_point = Vector3.INF
+    _scan.reset()
     overwatch.reset()
     _slot_order.clear()
     memory = Blackboard.new()
@@ -58,6 +65,25 @@ func _update_slots(alive: Array, terrain, air: bool):
     _slot_order = alive.duplicate()
 
 func tick(squad, alive: Array, board, terrain, delta: float):
+    var guarding: bool = squad.order.task==Task.GUARD and not alive.is_empty() and alive.front().bounding_overwatch
+    if guarding:
+        _search_time = maxf(0.,_search_time-delta)
+        var priority := 0
+        for u in alive:
+            if u.alert_priority>priority and u.alert_point.is_finite():
+                priority = u.alert_priority
+                _search_point = u.alert_point
+                _search_time = SEARCH_SECONDS
+    _decide(squad,alive,board,terrain,delta)
+    if guarding:
+        if not memory.contacts.is_empty():
+            _search_time = SEARCH_SECONDS
+        elif state==State.MOVING and _search_time<=0.:
+            state = State.PATROLLING
+    if state in [State.MOVING,State.REGROUPING,State.WITHDRAWING,State.PATROLLING,State.SEARCHING]:
+        _scan.update(alive,memory.center,delta,state==State.PATROLLING)
+
+func _decide(squad, alive: Array, board, terrain, delta: float):
     var order = squad.order
     memory.observe(alive)
     reason = ""
@@ -86,12 +112,14 @@ func tick(squad, alive: Array, board, terrain, delta: float):
     var threat = overwatch.choose(memory,leader) if leader.bounding_overwatch else null
     var spread: bool = threat!=null and under_fire and not transit
     if not transit and not arrived and waiting:
-        if spread: overwatch.deploy(alive,threat,terrain)
-        else: overwatch.reset()
         state = State.WAITING
         reason = "遭遇优势敌军" if overwhelmed else ("成员重伤" if injured else "近距离接敌")
         if memory.request.is_empty():
             memory.request_help("推进受阻，请求火力", memory.center, board)
+        if spread:
+            if overwatch.fight(alive,memory.contacts.keys(),terrain,targets): return
+            overwatch.deploy(alive,threat,terrain)
+        else: overwatch.reset()
         for u in alive:
             if spread: overwatch.combat_intent(u,Role.COVER,targets.get(u),terrain)
             else: u.apply_intent(Intent.new(Role.COVER, targets.get(u), true))
@@ -109,10 +137,9 @@ func tick(squad, alive: Array, board, terrain, delta: float):
                 closing = false
         if closing:
             state = State.ENGAGING
-            overwatch.engage(alive,threat,terrain,targets)
+            overwatch.engage(alive,threat,terrain,delta,targets,memory.contacts.keys())
             return
-    if spread: overwatch.deploy(alive,threat,terrain)
-    else: overwatch.reset()
+    if not spread: overwatch.reset()
     if not transit and not squad.profile.air and not under_fire and _regroup(alive, terrain, delta):
         return
     _rally = Vector3.INF
@@ -143,6 +170,9 @@ func tick(squad, alive: Array, board, terrain, delta: float):
             var cycle := maxi(2, shooters.size())
             var turn := floori(_rotation / 1.75) % cycle
             if turn < shooters.size(): cover_unit = shooters[turn]
+    if spread:
+        if overwatch.fight(alive,memory.contacts.keys(),terrain,targets,false,cover_unit): return
+        overwatch.deploy(alive,threat,terrain)
     for u in alive:
         var role := Role.ADVANCE
         if u == cover_unit:

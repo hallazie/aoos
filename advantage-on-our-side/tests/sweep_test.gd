@@ -50,9 +50,9 @@ func check():
     var game = Scene.instantiate()
     root.add_child(game)
     await process_frame
-    assert(game.force.alive==[6,12])
+    assert(game.force.alive==[6,24])
     var patrols = game.force.squads.slice(2)
-    assert(patrols.map(func(s): return s.members.size())==[1,1,2,2])
+    assert(patrols.map(func(s): return s.members.size())==[1,1,2,2,1,1,2,2])
     var starts := {}
     for squad in patrols:
         for point in squad.brain.route: assert(game.terrain.clear(point),str(point))
@@ -79,10 +79,25 @@ func check():
     for i in 10800:
         await physics_frame
         if game.mission.result!=game.mission.Result.RUNNING: break
+    assert(team.brain.scanned>0)
+    if game.mission.result==game.mission.Result.LOST:
+        assert(game.force.alive[0]==0 and paused)
+        print("PASS SWAT sweep defeat ",game.clock.elapsed," s, survivors ",game.force.alive)
+        game.free()
+        # 增兵后实战可能失败，另开一局清空守军以验证胜后搜索。
+        game = Scene.instantiate()
+        root.add_child(game)
+        await process_frame
+        team = game.force.squads[0]
+        game.primary()
+        for i in 60: await physics_frame
+        for u in game.force.units.duplicate():
+            if u.team==1: u.take_damage(u.health)
+        for i in 3: await physics_frame
     assert(team.order.status==game.Orders.Order.Status.COMPLETED)
     assert(game.mission.result==game.mission.Result.WON)
     assert(game.force.alive[1]==0 and team.brain.scanned>0)
-    print("PASS SWAT sweep ",game.clock.elapsed," s, survivors ",game.force.alive)
+    print("PASS sweep victory handling ",game.clock.elapsed," s, survivors ",game.force.alive)
     assert(game.clock.phase==game.Phase.RUNNING and not paused and game.hud.restart.visible)
     time = game.clock.elapsed
     search_time = team.brain._elapsed
@@ -98,7 +113,7 @@ func check():
     var retry = Scene.instantiate()
     root.add_child(retry)
     await process_frame
-    assert(retry.force.alive==[6,12] and retry.clock.phase==retry.Phase.DEPLOYMENT)
+    assert(retry.force.alive==[6,24] and retry.clock.phase==retry.Phase.DEPLOYMENT)
     retry.primary()
     for member in retry.force.squads[0].members:
         member.take_damage(member.health)

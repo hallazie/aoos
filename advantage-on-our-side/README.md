@@ -10,7 +10,9 @@ Godot 4.6。按 F5 从 [game.tscn](game.tscn) 进入 [工业园区](maps/industr
 
 ## 仓储区清剿测试
 
-打开 [demos/sweep.tscn](demos/sweep.tscn) 按 F6。场景只有一个 Sweep 根节点，运行时组装 54 × 46 米的仓储区。建筑和帐篷作为障碍，战斗在街巷和空地进行。按空格或点击“开始行动”，我方 6 名 SWAT（每人 200 HP）从西南角自动搜索，敌方 12 名 SWAT（每人 50 HP）中，6 人分散驻守，2 人各自巡逻，另 4 人分成两支双人巡逻队。巡逻队接敌时协同交战，脱离接触后恢复巡逻。小队按视线发现敌人，接敌后追击，失去接触后检查最后发现位置并恢复搜索。敌方全灭后显示“清剿完成”，幸存队员继续搜索。我方全灭时停止模拟并结算。
+打开 [demos/sweep.tscn](demos/sweep.tscn) 按 F6。场景只有一个 Sweep 根节点，运行时组装 54 × 46 米的仓储区。建筑和帐篷作为障碍，战斗在街巷和空地进行。按空格或点击“开始行动”，我方 5 名 SWAT 和 1 名医疗兵（每人 200 HP）从西南角自动搜索，敌方 24 名 SWAT（每人 50 HP）中，12 人分散驻守，4 人各自巡逻，另 8 人分成四支双人巡逻队。巡逻队接敌时协同交战，脱离接触后先搜索最后发现的位置，再恢复巡逻。小队按视线发现敌人，接敌后追击，失去接触后检查最后发现位置并恢复搜索。敌方全灭后显示“清剿完成”，幸存队员继续搜索。我方全灭时停止模拟并结算。
+
+医疗兵穿绿色制服，背有白十字急救包，开局携带 5 包。脱离接触后，或交战时伤员已在掩体后隐蔽，医疗兵会优先救治生命比例最低的队员，也能自救。双方最近 1.5 秒内都未受伤才能救护。救护期间小队原地警戒，医疗兵靠近后包扎 3 秒，消耗 1 包并回满生命。受击或失去安全条件时中断，不扣包。任一队员可发现 8 米内可直达的急救包，进入 2.5 米内自动拾取，每个补充 1 包。左上角显示库存与救护进度。
 
 清剿时，全队共享最近 30 秒模拟时间内的搜索记录。队员沿途 8 米内可直达的搜索点计入本轮覆盖范围，隔墙的点仍需搜索。选择下一站时，小队优先走重复路段少的路线，旧记录的影响逐渐减弱。追击敌人、检查最后发现位置或通过必经通道时仍可折返。
 
@@ -18,7 +20,7 @@ Godot 4.6。按 F5 从 [game.tscn](game.tscn) 进入 [工业园区](maps/industr
 
 编队 SWAT 的基础观察距离为射程的两倍（默认 20 米，射程 10 米），再叠加编制和侦察倍率。[小队控制器](strategy/squads/squad_captain.gd) 从成员已发现、且位于队长观察范围内的敌人中选择主要威胁。换组时以当前队长为中心，在 8 米内规划落点。队员按原有左右顺序展开，尽量拉开 2.1 米并错开前后排枪线。同一小队每件掩体只预订一个掩位。通过狭窄转角时允许暂时缩短间距。
 
-接敌后，掩护组优先在 4 米内找掩体，推进组优先选择 7 米内更靠近敌人的空闲掩位。缺少合适掩位时沿可走路线最多推进 4 米。到位的成员转为掩护，当前一组全部到位后其余成员才出发。交替推进期间，已到位的掩护组会朝已知威胁预瞄，高掩体旁向外侧探身，矮掩体后保持右膝着地并抬起上身。只有个人射程和射界允许时才会开火。清剿过程中失去接触后前往最后发现位置，再恢复搜索。
+进入射程前，掩护组优先在 4 米内找掩体，推进组优先选择 7 米内更靠近敌人的空闲掩位。缺少合适掩位时沿可走路线最多推进 4 米。推进组和掩护组的每名成员每次接到新落点时，都会随机获得 2–3 秒的落位时间。提前到位就转为掩护，超时则取消本次移动、释放预订掩位并原地掩护。所有人到位或超时后立即换组。交替推进期间，已到位的掩护组会朝已知威胁预瞄，高掩体旁向外侧探身，矮掩体后保持右膝着地并抬起上身。只有个人射程和射界允许时才会开火。清剿过程中失去接触后前往最后发现位置，再恢复搜索。
 
 空格暂停或继续，数字键 1、2、4 调整速度。滚轮缩放，中键旋转，右键平移，Home 恢复全景。清剿完成后仍可暂停、调速或点击“重新部署”重开，失败后也可重新部署。此场景不改变 F5 入口。
 
@@ -70,7 +72,13 @@ Godot 4.6。按 F5 从 [game.tscn](game.tscn) 进入 [工业园区](maps/industr
 
 SWAT 单兵演示可打开 demos/rifleman_demo.tscn 并按 F6 运行。单兵自动演示每 10 秒循环一次，先低持枪待机 2 秒，再抵肩小跑两圈。第一圈朝移动方向瞄准，第二圈独立转向射击。
 
-按 Tab 切换手动与自动，WASD 移动，鼠标指向地面决定朝向，按住左键连续开火，空格单发，滚轮缩放。
+按 Tab 切换手动与自动，WASD 移动，鼠标指向地面决定朝向，按住左键连续开火，空格单发，滚轮缩放。步枪默认每 0.1 秒一发，连射每发增加 0.65° 散布半角，最多额外增加 6°。停火 0.12 秒后每秒恢复 10°。
+
+SWAT 自动交战时每轮连射 5 发，随后停火 1.5 秒。交火时按以下规则选择位置。
+
+- 优先在 6 米内找可直达、退回时能挡弹、探身后能打到已知敌人的掩位。间歇期间进入或退回掩体。
+- 无可用掩位时，比较双方有射界且在射程内的火力，按每名射手的单发伤害和射速估算。占优时以交火位置为中心，连射和间歇都不时左右侧移，每侧最多约 0.6 米。持平或劣势时间歇趴下，有移动目标时以正常速度的 35% 匍匐。趴下和起身期间禁止射击，恢复到半蹲后才能继续开火。
+- 小队已有成员能开火时，无法直接射击且找不到射击掩位的队员会尝试从左右两侧包抄。只选择路径可达、射程和射界合适的位置。原命令的目的地保持不变。
 
 ## 双方交战测试
 
@@ -90,7 +98,7 @@ SWAT 单兵演示可打开 demos/rifleman_demo.tscn 并按 F6 运行。单兵自
 | spawn_interval | 0.2 | 双方各自每次补充一人的间隔秒数 |
 | team_limit | 10 | 每方最多 10 名存活士兵，阵亡后才补充，尸体不计入 |
 | move_speed | 2.15 | 米每秒 |
-| shot_interval | 0.53 | 基础射击间隔秒数，有小幅随机变化 |
+| shot_interval | 0.1 | 步枪基础射击间隔（秒） |
 | bullet_speed | 38 | 弹速，米每秒 |
 
 ### 攻击目标
@@ -158,9 +166,15 @@ if fire_requested:
 
 第三参数控制主动举枪。SWAT 开启了 shoulder_on_move，即使传 false，移动时也会抵肩瞄准，停步后恢复低持枪。举枪本身不会触发开火。方向为零时保持朝向。水平可转 360°，俯仰限制在 ±0.8 弧度。枪口偏离角色中心，近距离目标可逐帧刷新方向。shoot() 在举枪过渡后触发 fired(muzzle: Transform3D)，局部 -Z 为射线方向。后坐持续 0.18 秒，期间最多缓存一次开火请求。单兵演示额外提供枪口闪光。
 
+红蓝 SWAT 的水平视野为 140°，随躯干实际转向变化。战术移动时按当前路径方向和队员位置分工，队首看正前方，队尾看正后方，中间队员按纵深从斜前方过渡到斜后方，每隔约 2.2 至 3.8 秒错开扫视。三人队由中间一人轮看两侧，双人队分看前后，单人看前方。
+
+进攻、清剿和警戒搜索使用战术移动。守方普通巡逻时排成单列，全员面向队伍前方，速度为战术移动的 80%。下半身播放 PatrolWalk，上半身沿用 Idle 端枪姿势。听到枪声或受击后，清剿场景的巡逻队会按战术队形前往可达的线索位置。只有来弹方向时向来弹方向搜索 6 米。到达或线索不可达时沿原路线继续警戒，连续 10 秒没有警报或目视接触后恢复列队。固定哨兵仍按原任务驻守。
+
+每次击发向同一战场广播枪口位置。SWAT 的水平听距 `hearing_range` 默认 24 米，设为 0 可关闭听觉。受击优先转向来弹或爆炸方向，其次是敌方枪声。友军枪声不会打断瞄准。警觉持续 1.2 秒，连续枪声会刷新计时。声音不直接生成目视记录，也不会绕过障碍物触发射击。
+
 SWAT 在矮掩体后隐蔽时单膝跪地、俯身收枪。掩体动作由 CoverPose 在基础动画上叠加，瞄准和射击沿用 Aim 和 Shoot，枪口和命中盒跟随骨骼。
 
-SWAT 的肘和膝使用相邻骨骼混合权重。Locomotion 播放 Stand、Run 或 Backpedal，Stance 独立播放 Idle 或 Aim，Action 用 Shoot 驱动 Recoil。控制脚本抵消髋部转向对脊柱的影响，AimPivot 控制俯仰。侧移由腿部朝移动方向踏步实现。更换枪械时保留 Grip/Rifle/Muzzle 层级，若握距不同需调整生成脚本中的手部位置和手臂解算。
+SWAT 的肘和膝使用相邻骨骼混合权重。Locomotion 播放 Stand、PatrolWalk、Run 或 Backpedal，Stance 独立播放 Idle 或 Aim，Action 用 Shoot 驱动 Recoil。控制脚本抵消髋部转向对脊柱的影响，AimPivot 控制俯仰。侧移由腿部朝移动方向踏步实现。更换枪械时保留 Grip/Rifle/Muzzle 层级，若握距不同需调整生成脚本中的手部位置和手臂解算。
 
 ## 重建和检查
 
@@ -171,6 +185,11 @@ godot --headless --script tools/build_rifleman.gd
 blender -b ../art/hatchback/hatchback.blend --python-exit-code 1 -P ../art/hatchback/export_mesh.py
 godot --headless --script ../art/hatchback/import_mesh.gd
 godot --headless --fixed-fps 60 --quit-after 11000 --script tests/sweep_test.gd
+godot --headless --fixed-fps 60 --quit-after 1400 --script tests/medic_test.gd
+godot --headless --fixed-fps 60 --quit-after 600 --script tests/firefight_test.gd
+godot --headless --fixed-fps 60 --quit-after 550 --script tests/rifle_burst_test.gd
+godot --headless --fixed-fps 60 --quit-after 1000 --script tests/patrol_test.gd
+godot --headless --fixed-fps 60 --quit-after 4300 --script tests/swat_vision_test.gd
 godot --headless --fixed-fps 60 --quit-after 850 --script tests/swat_overwatch_test.gd
 godot --headless --fixed-fps 60 --quit-after 120 --script tests/game_test.gd
 godot --headless --fixed-fps 60 --quit-after 2450 --script tests/industrial_park_test.gd
@@ -185,11 +204,12 @@ godot --headless --fixed-fps 60 --quit-after 180 --script tests/rifleman_test.gd
 godot --headless --fixed-fps 60 --quit-after 550 --script tests/ragdoll_test.gd -- --swat
 godot --headless --quit-after 180 --script tests/rifleman_test.gd
 godot --headless --fixed-fps 60 --quit-after 3700 --script tests/attack_target_test.gd
+godot --headless --fixed-fps 60 --quit-after 900 --script tests/shot_effect_test.gd
 godot --headless --fixed-fps 60 --quit-after 1210 --script tests/frontline_test.gd
 godot --headless --fixed-fps 60 --quit-after 550 --script tests/ragdoll_test.gd
 godot --rendering-method gl_compatibility --resolution 760x720 --script tools/preview.gd
 ```
 
-SWAT 的 Run 和 Backpedal 每个循环分别行进 1.50 米和 1.20 米。播放速度按实际移动速度和动画的 stride 元数据计算。修改步态后可执行 `godot --headless --script tools/bake_swat_jog.gd`，将这两个循环重新写入 swat.tscn。此命令不修改 Blender 源文件。
+SWAT 的 PatrolWalk 每循环行进 1.32 米。执行 `godot --headless --script tools/bake_swat_jog.gd -- --patrol-only` 只更新 patrol_walk.tres。Run 和 Backpedal 每个循环分别行进 1.50 米和 1.20 米。播放速度按实际移动速度和动画的 stride 元数据计算。执行 `godot --headless --script tools/bake_swat_jog.gd` 会重写 swat.tscn 中的 Run、Backpedal、Idle 和 Shoot。脚本内置了从 Mixamo 的 Rifle Run、Rifle Idle 和 Firing Rifle 提取的节奏和位移曲线。奔跑按 SWAT 的腿长和鞋底尺寸重新计算关节角度，待机沿用场景中的握枪姿势，倒退保留原步态。重建无需 FBX，也不会修改 Blender 源文件。
 
 单兵测试成功时输出 Passed 64，交战测试成功时输出 PASS 20s。预览图生成于 .godot/preview.png 和 .godot/aim.png。

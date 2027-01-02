@@ -6,6 +6,9 @@ var angular_speed := Vector3.ZERO
 var angles := Vector3.ZERO
 const PIVOT := Vector3(0,.45,0)
 
+func is_metal_surface() -> bool:
+	return true
+
 func bullet_hit(section: StringName, point: Vector3, direction: Vector3):
 	var local_dir := global_basis.inverse()*direction
 	var torque := (to_local(point)-PIVOT).cross(local_dir)

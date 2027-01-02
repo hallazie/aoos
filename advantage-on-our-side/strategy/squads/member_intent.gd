@@ -4,12 +4,19 @@ extends RefCounted
 # Short-lived coordination hints. The order's final slot stays on the unit.
 enum Role { ADVANCE, COVER, HOLD, RALLY, WITHDRAW, FOLLOW }
 const LABELS = ["推进", "掩护", "警戒", "集结", "撤退", "跟随"]
+enum Aid { NONE, WAIT, TREAT, RECEIVE, SELF }
+var aid := Aid.NONE
 var role: Role
 var focus: Node3D
+var scan_direction := Vector3.ZERO
 var watch_point := Vector3.INF
 var waypoint: Vector3
 var seek_cover: bool
 var preaim := false
+var patrol := false
+var pace := false
+var flanking := false
+var hold_fire_position := false
 
 func _init(action: Role, target: Node3D = null, cover := false, point := Vector3.INF):
     role = action

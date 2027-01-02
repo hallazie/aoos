@@ -11,9 +11,22 @@ var pending: Dictionary[Vector3,bool] = {}
 var waypoint := Vector3.INF
 var last_seen := Vector3.INF
 var scanned := 0
+var medic
+var kits: Array[Node3D] = []
+
+func _collect(alive: Array, terrain):
+    if medic.dead: return
+    for i in range(kits.size()-1,-1,-1):
+        var kit := kits[i]
+        if not kit.visible and _near(alive,kit.position,terrain,8.): kit.show()
+        if kit.visible and _near(alive,kit.position,terrain,2.5):
+            medic.kits += 1
+            kits.remove_at(i)
+            kit.queue_free()
 
 func reset():
     super.reset()
+    if medic: medic.cancel()
     waypoint = Vector3.INF
     last_seen = Vector3.INF
     pending.clear()
@@ -53,17 +66,23 @@ func _recent(p: Vector3) -> float:
     var age: float = _elapsed - _visited.get(_cell(p),-INF)
     return maxf(0.,1.-age/MEMORY_SECONDS)
 
-func tick(squad, alive: Array, board, terrain, delta: float):
+func _decide(squad, alive: Array, board, terrain, delta: float):
     if squad.order.task != Task.SWEEP:
-        super.tick(squad,alive,board,terrain,delta)
+        super._decide(squad,alive,board,terrain,delta)
         return
     _record(alive,terrain,delta)
     memory.observe(alive)
     var enemy = overwatch.choose(memory,squad.leader)
+    if enemy!=null: last_seen = enemy.position
+    if medic:
+        _collect(alive,terrain)
+        if medic.rescue(alive,terrain,not memory.contacts.is_empty(),delta):
+            overwatch.reset()
+            state = State.WORKING
+            return
     if enemy!=null:
-        last_seen = enemy.position
         state = State.ENGAGING
-        overwatch.engage(alive,enemy,terrain,memory.assign_targets(alive))
+        overwatch.engage(alive,enemy,terrain,delta,memory.assign_targets(alive),memory.contacts.keys())
         return
     overwatch.reset()
     var leader = squad.leader

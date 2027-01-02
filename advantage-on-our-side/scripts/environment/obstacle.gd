@@ -35,6 +35,9 @@ func set_open(open: bool):
     visible = enabled
     body.collision_layer = 0 if open else 1 | (1<<19)
 
+func is_metal_surface() -> bool:
+    return kind in [Kind.CONTAINER,Kind.GATE,Kind.MACHINE]
+
 func bullet_hit(_part,_point,_direction):
     pass
 

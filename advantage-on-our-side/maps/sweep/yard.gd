@@ -118,6 +118,7 @@ func _block(label: String,x: float,z: float,w: float,h: float,d: float):
     item.name = label
     item.size = Vector3(w,h,d)
     if h<1.3: item.kind = Obstacle.Kind.BARRIER
+    if label=="Freight": item.kind = Obstacle.Kind.CONTAINER
     item.position = Vector3(x,0,z)
     cover.add_child(item,true)
 

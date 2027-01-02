@@ -13,7 +13,7 @@ func choose(unit: Node3D, candidates: Array, slot, priority: Node3D):
     for other in candidates:
         if other.team==unit.team or other.dead or other==priority: continue
         var dist:=watch.distance_squared_to(other.position)
-        if dist>radius_sq: continue
+        if dist>radius_sq or not unit.in_sight_cone(watch,other.position): continue
         # Check the peek point too so the soldier's own cover doesn't
         # cause a lost contact on every return to the hidden pose.
         var seen: bool = unit.clear_shot(watch+Vector3.UP*(unit.elevation+unit.eye_height),other.get_aim_point())

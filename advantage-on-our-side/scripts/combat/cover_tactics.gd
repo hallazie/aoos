@@ -72,17 +72,26 @@ func usable(u,slot,enemy) -> bool:
     # A valid position must screen the soldier when pulled back.
     return not u.clear_shot(slot.origin+Vector3.UP*(.64 if slot.low else 1.05),enemy.get_aim_point())
 
-func find_slot(u,enemy):
+func firing_slot(u,slot,enemy) -> bool:
+    if not usable(u,slot,enemy): return false
+    var height: float = 1.02 if slot.low and u.bounding_overwatch else u.aim_height-.03
+    return slot.peek.distance_squared_to(enemy.position)<=u.attack_range*u.attack_range and u.clear_shot(slot.peek+Vector3.UP*height,enemy.get_aim_point())
+
+func find_slot(u,enemy,attack_only := false, occupied := {}):
     if assignments.has(u): return assignments[u]
     var best=null
     var nearest=INF
     for slot in slots:
+        if occupied.has(slot.source): continue
         var cost=u.position.distance_squared_to(slot.origin)
-        if cost>36. or cost>=nearest or not usable(u,slot,enemy): continue
+        if cost>36. or cost>=nearest: continue
+        if attack_only:
+            if not firing_slot(u,slot,enemy): continue
+        elif not usable(u,slot,enemy): continue
         if not walkable(u.position,slot.origin): continue
         # Prefer a firing position, but a defensive position is useful even
         # when the first contact is still outside weapon range.
-        if not u.can_attack_from(slot.peek,enemy): cost+=37.
+        if not attack_only and not u.can_attack_from(slot.peek,enemy): cost+=37.
         if cost>=nearest: continue
         best=slot
         nearest=cost

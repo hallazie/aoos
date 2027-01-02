@@ -44,3 +44,45 @@ static func apply(skeleton: Skeleton3D, crouch: float, lean: float, pitch: float
     if lean!=0.:
         skeleton.set_bone_pose_rotation(spine,skeleton.get_bone_pose_rotation(spine)*tilt)
         skeleton.set_bone_pose_rotation(pivot,tilt.inverse()*skeleton.get_bone_pose_rotation(pivot))
+
+# 横移时重心稍降，双脚交替抬起、侧踏，髋部始终朝向目标。
+static func sidestep(skeleton: Skeleton3D,phase: float,weight: float):
+    var hips := skeleton.find_bone("Hips")
+    var hip := skeleton.get_bone_pose_position(hips)
+    hip.y -= .05*weight
+    skeleton.set_bone_pose_position(hips,hip)
+    for side in ["L","R"]:
+        var t := phase if side=="R" else phase+PI
+        var lift := maxf(0.,cos(t))*.065
+        var offset := sin(t)*.1+(.06 if side=="R" else -.06)
+        var roll := atan2(offset,.65-lift)
+        var bend := acos(clampf(Vector2(offset,.65-lift).length()/.7,0.,1.))
+        var swing := Quaternion(Vector3.BACK,roll)
+        var knee := Quaternion(Vector3.RIGHT,bend)
+        for pair in [["Thigh",swing*knee],["Shin",knee.inverse()*knee.inverse()],["Foot",knee*swing.inverse()]]:
+            var bone := skeleton.find_bone(pair[0]+side)
+            skeleton.set_bone_pose_rotation(bone,skeleton.get_bone_pose_rotation(bone).slerp(pair[1],weight))
+
+# 双膝交替外展前收，胸肩随支撑侧摆动，枪托和双手保持在同一持枪骨架上。
+static func crawl(skeleton: Skeleton3D, amount: float, phase: float, yaw: float):
+    var weight := smoothstep(0.,1.,amount)
+    var stroke := sin(phase)
+    var hips := skeleton.find_bone("Hips")
+    var face := Quaternion(Vector3.UP,yaw)
+    var hip := Vector3(.035*stroke,.185+.012*cos(2.*phase),.22)
+    skeleton.set_bone_pose_position(hips,skeleton.get_bone_pose_position(hips).lerp(face*hip,weight))
+    var rotations := {
+        "Hips": face*Quaternion(Vector3.UP,.12*stroke),
+        "Spine": Quaternion(Vector3.UP,-.20*stroke)*Quaternion(Vector3.RIGHT,-1.32),
+        "Head": Quaternion(Vector3.RIGHT,.97),
+        "AimPivot": Quaternion(Vector3.RIGHT,1.36)*Quaternion(Vector3.UP,.22+.09*stroke),
+    }
+    for side in ["L","R"]:
+        var sign_x := -1. if side=="L" else 1.
+        var pull := .5+.5*stroke*sign_x
+        rotations["Thigh"+side] = Quaternion(Vector3.UP,sign_x*(.16+.78*pull))*Quaternion(Vector3.RIGHT,-1.29)
+        rotations["Shin"+side] = Quaternion(Vector3.RIGHT,-.48)*Quaternion(Vector3.BACK,-sign_x*.68*pull)
+        rotations["Foot"+side] = Quaternion(Vector3.RIGHT,.35)
+    for bone in rotations:
+        var index := skeleton.find_bone(bone)
+        skeleton.set_bone_pose_rotation(index,skeleton.get_bone_pose_rotation(index).slerp(rotations[bone],weight))
